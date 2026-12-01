@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanyard: internship applications in one place</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#10243A; --ink2:#41546A; --paper:#F2F5F9; --card:#FFFFFF; --line:#C9D3DE; --soft:#E8EEF5;
+  --field-line:#6F8197;
+  --accent:#1B4DCC; --accent-ink:#FFFFFF; --accent-soft:#E1EAFF; --focus:#0A58FF;
+  --danger:#A31D1D; --danger-bg:#FDE8E8; --warn:#7A4B00; --warn-bg:#FFF0C9; --ok:#0D5C36; --ok-bg:#D5F1E1;
+  --s-inprocess-fg:#7A4B00; --s-inprocess-bg:#FFF0C9;
+  --s-submitted-fg:#123F9C; --s-submitted-bg:#DCE8FF;
+  --s-accepted-fg:#0D5C36;  --s-accepted-bg:#D5F1E1;
+  --s-committed-fg:#47278F; --s-committed-bg:#E8DEFF;
+  --shadow:0 1px 2px rgba(16,36,58,.08),0 6px 20px rgba(16,36,58,.06);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Charter,Georgia,serif;
+  --sans:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --ink:#E8EEF5; --ink2:#AAB8C8; --paper:#0D1925; --card:#152333; --line:#2C4056; --soft:#1B2D40;
+    --field-line:#8196AD;
+    --accent:#86A8FF; --accent-ink:#0A1A36; --accent-soft:#1B2E55; --focus:#A9C3FF;
+    --danger:#FFB4B4; --danger-bg:#4A1B1B; --warn:#FFD98A; --warn-bg:#3A2D0E; --ok:#9BE3BC; --ok-bg:#11382A;
+    --s-inprocess-fg:#FFD98A; --s-inprocess-bg:#3A2D0E;
+    --s-submitted-fg:#B5CCFF; --s-submitted-bg:#172C57;
+    --s-accepted-fg:#9BE3BC;  --s-accepted-bg:#11382A;
+    --s-committed-fg:#D2BFFF; --s-committed-bg:#2B1F57;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+  }
+}
+*{box-sizing:border-box}
+html{font-size:106.25%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--serif);line-height:1.2;margin:0;color:var(--ink)}
+h1{font-size:2rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.45rem;font-weight:700}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1:focus,h2:focus{outline:none}
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:8px;z-index:100;font-weight:700;text-decoration:none}
+.skip:focus{top:12px}
+svg{flex:none;display:block}
+[hidden]{display:none!important}
+
+/* top bar */
+.top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topin{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;background:none;border:0;cursor:pointer;font-family:var(--serif);font-weight:700;font-size:1.5rem;color:var(--ink);padding:4px 6px;border-radius:8px;min-height:44px}
+.brand svg{color:var(--accent)}
+.mainnav{display:flex;gap:4px;margin-right:auto}
+.navbtn{min-height:44px;padding:0 14px;border-radius:8px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--ink2)}
+.navbtn:hover{background:var(--soft)}
+.navbtn[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent);border-radius:8px 8px 0 0}
+.topmeta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:.9rem}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:600;font-size:.9rem}
+.chip.good{background:var(--ok-bg);color:var(--ok)}
+.savestate{color:var(--ink2)}
+.savestate.bad{color:var(--danger);font-weight:600}
+
+/* layout */
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 24px;flex-wrap:wrap;margin-bottom:20px}
+.lede{color:var(--ink2);margin-top:6px;max-width:62ch}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.applayout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:960px){.dash,.applayout{grid-template-columns:minmax(0,1fr)}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--field-line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;line-height:1.2}
+.btn:hover{background:var(--soft)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{background:var(--accent);filter:brightness(1.1)}
+.btn-quiet{border-color:var(--line)}
+.btn-danger{color:var(--danger)}
+.btn[disabled]{opacity:.55;cursor:not-allowed;filter:none}
+.btn-sm{min-height:44px;padding:0 14px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;cursor:pointer;min-height:44px}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+.card+.card{margin-top:18px}
+.card h2,.card h3{margin-bottom:6px}
+.muted{color:var(--ink2)}
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;background:var(--warn-bg);color:var(--warn);margin-bottom:18px;font-weight:500}
+.notice.info{background:var(--accent-soft);color:var(--ink)}
+.notice .btn{margin-left:auto}
+
+/* status */
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 9px;border-radius:999px;font-weight:700;font-size:.92rem;white-space:nowrap}
+.pill[data-s="inprocess"]{background:var(--s-inprocess-bg);color:var(--s-inprocess-fg)}
+.pill[data-s="submitted"]{background:var(--s-submitted-bg);color:var(--s-submitted-fg)}
+.pill[data-s="accepted"]{background:var(--s-accepted-bg);color:var(--s-accepted-fg)}
+.pill[data-s="committed"]{background:var(--s-committed-bg);color:var(--s-committed-fg)}
+.track{display:flex;list-style:none;margin:0;padding:0}
+.track li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font-size:.85rem;font-weight:600;color:var(--ink2);text-align:center}
+.track li:not(:first-child)::before{content:"";position:absolute;top:14px;right:50%;width:100%;height:4px;background:var(--line);border-radius:2px}
+.track li.done::before,.track li.current::before{background:var(--accent)}
+.track .dot{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:2px solid var(--line);color:var(--ink2)}
+.track li.done .dot,.track li.current .dot{border-color:currentColor}
+.track li[data-s="inprocess"].done .dot,.track li[data-s="inprocess"].current .dot{background:var(--s-inprocess-bg);color:var(--s-inprocess-fg)}
+.track li[data-s="submitted"].done .dot,.track li[data-s="submitted"].current .dot{background:var(--s-submitted-bg);color:var(--s-submitted-fg)}
+.track li[data-s="accepted"].done .dot,.track li[data-s="accepted"].current .dot{background:var(--s-accepted-bg);color:var(--s-accepted-fg)}
+.track li[data-s="committed"].done .dot,.track li[data-s="committed"].current .dot{background:var(--s-committed-bg);color:var(--s-committed-fg)}
+.track li.current{color:var(--ink)}
+.track li.current .dot{box-shadow:0 0 0 4px var(--accent-soft)}
+.track.mini{width:176px}
+.track.mini li:not(:first-child)::before{top:11px;height:3px}
+.track.mini .dot{width:26px;height:26px;border-width:2px}
+.track.mini .lbl{display:none}
+
+/* filters + toolbar */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.fbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.fbtn:hover{background:var(--soft)}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.fbtn .n{font-weight:700;opacity:.85}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar .field{margin:0}
+.searchbox{position:relative;flex:1 1 220px}
+.searchbox svg{position:absolute;left:12px;top:12px;color:var(--ink2);pointer-events:none}
+.searchbox input{padding-left:40px}
+
+/* list rows: the colored strap on the left follows status */
+#list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px 24px;padding:18px 20px 18px 22px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--s-fg,var(--line));border-radius:6px 12px 12px 6px;box-shadow:var(--shadow)}
+.row[data-s="inprocess"]{--s-fg:var(--s-inprocess-fg)}
+.row[data-s="submitted"]{--s-fg:var(--s-submitted-fg)}
+.row[data-s="accepted"]{--s-fg:var(--s-accepted-fg)}
+.row[data-s="committed"]{--s-fg:var(--s-committed-fg)}
+.row h2{font-size:1.25rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row .role{color:var(--ink2);margin-top:2px}
+.tag{font-family:var(--sans);font-size:.78rem;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--soft);color:var(--ink2)}
+.due{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-weight:600;font-size:.95rem}
+.due.soon{color:var(--warn)}
+.due.late{color:var(--danger)}
+.due.calm{color:var(--ink2)}
+.rowstatus{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.rowactions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.rowactions .spacer{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.statussel{display:flex;align-items:center;gap:8px;font-size:.92rem;font-weight:600}
+.statussel select{width:auto;min-width:150px}
+@media (max-width:640px){.row{grid-template-columns:minmax(0,1fr)}.rowactions .spacer{margin-left:0}}
+.empty{text-align:center;padding:40px 20px}
+.empty p{max-width:46ch;margin:8px auto 18px;color:var(--ink2)}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label,.field .lbl{font-weight:700}
+.req{font-weight:500;color:var(--ink2);font-size:.85rem;margin-left:6px}
+.hint{color:var(--ink2);font-size:.92rem}
+input[type=text],input[type=email],input[type=tel],input[type=url],input[type=number],input[type=search],input[type=date],select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--field-line);border-radius:8px;background:var(--card);color:var(--ink)}
+textarea{resize:vertical;line-height:1.55;min-height:96px}
+input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+.err{color:var(--danger);font-weight:600;font-size:.92rem;min-height:0}
+.err:empty{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+details.paste{border:1.5px dashed var(--field-line);border-radius:10px;padding:4px 14px;margin-bottom:16px;background:var(--soft)}
+details.paste summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.paste[open] summary{margin-bottom:6px}
+
+/* word counters */
+.counter{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:.92rem;font-weight:600}
+.counter .bar{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.counter .bar span{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .12s}
+.counter[data-state="near"] .bar span{background:var(--warn)}
+.counter[data-state="near"] .ctext{color:var(--warn)}
+.counter[data-state="over"] .bar span{background:var(--danger)}
+.counter[data-state="over"] .ctext{color:var(--danger)}
+.ctext{white-space:nowrap}
+
+/* file */
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;border:2px dashed var(--field-line);border-radius:12px;padding:28px 18px;background:var(--soft)}
+.drop.over{background:var(--accent-soft);border-color:var(--accent)}
+.drop p{color:var(--ink2);max-width:42ch}
+.filecard{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--soft)}
+.filecard .info{flex:1 1 200px;min-width:0}
+.filecard .fname{font-weight:700;overflow-wrap:anywhere}
+.filecard .fmeta{color:var(--ink2);font-size:.92rem}
+.filecard .btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* app view */
+.back{margin-bottom:14px}
+.apphead{margin-bottom:22px}
+.apphead .top2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.apphead .sub{color:var(--ink2);font-size:1.05rem;margin-top:4px}
+.apphead .track{max-width:560px;margin-top:20px}
+.sidenav{list-style:none;margin:0;padding:0;display:grid;gap:6px;position:sticky;top:84px}
+.navitem{width:100%;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 14px;border-radius:10px;border:1.5px solid transparent;background:none;text-align:left;cursor:pointer;font-weight:600}
+.navitem:hover{background:var(--soft)}
+.navitem[aria-current="page"]{background:var(--card);border-color:var(--line);box-shadow:var(--shadow)}
+.navitem .t{flex:1}
+.navitem .t small{display:block;font-weight:500;color:var(--ink2)}
+.ind{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--field-line);color:transparent}
+.ind.done{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+@media (max-width:960px){.sidenav{position:static;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;padding-bottom:6px}.navitem{white-space:nowrap}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 24px;margin:16px 0 22px}
+.facts dt{font-weight:700;color:var(--ink2);font-size:.9rem}
+.facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.list{margin:8px 0 18px;padding-left:22px}
+.list li{margin:4px 0}
+.section-gap{margin-top:26px}
+.qcard{padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+.qcard+.qcard{margin-top:18px}
+.qcard .qmeta{color:var(--ink2);font-size:.9rem;font-weight:600}
+.qcard .qlabel{display:block;font-family:var(--serif);font-weight:700;font-size:1.15rem;margin:4px 0 10px;line-height:1.3}
+.qcard textarea{min-height:190px}
+.qactions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.checklist{list-style:none;margin:14px 0;padding:0;display:grid;gap:10px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--soft)}
+.checklist .mark{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.checklist .pass .mark{background:var(--ok-bg);color:var(--ok)}
+.checklist .fail .mark{background:var(--danger-bg);color:var(--danger)}
+.checklist .body{flex:1}
+.checklist .body strong{display:block}
+.feebox{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 18px;border:1.5px solid var(--line);border-radius:12px;margin:18px 0}
+.feebox .amt{font-family:var(--serif);font-size:1.8rem;font-weight:700}
+.receipt{border:2px solid var(--s-submitted-fg);border-radius:12px;padding:20px;background:var(--s-submitted-bg);color:var(--s-submitted-fg)}
+.receipt h3{color:inherit}
+.receipt dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 20px;margin:14px 0 0}
+.receipt dt{font-size:.85rem;font-weight:700}
+.receipt dd{margin:0;font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
+.profile-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 24px;margin:14px 0 0}
+.profile-dl dt{font-weight:700;color:var(--ink2);font-size:.9rem}
+.profile-dl dd{margin:2px 0 0;overflow-wrap:anywhere}
+.missing{color:var(--danger);font-weight:700}
+.matlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.matlist li{display:flex;gap:10px;align-items:center}
+
+/* dialogs */
+dialog{border:0;border-radius:14px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(8,16,28,.6)}
+dialog[open]{display:flex;flex-direction:column}
+dialog form{display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 24px);width:100%}
+.dhead{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dbody{padding:20px 22px;overflow-y:auto;flex:1}
+.dfoot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;background:var(--card)}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:0 14px;align-items:start;padding:14px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:12px}
+.qrow .btn{margin-top:30px}
+@media (max-width:640px){.qrow{grid-template-columns:minmax(0,1fr)}.qrow .btn{margin-top:0}}
+.formsum{margin:0 0 14px}
+.formsum:empty{display:none}
+.formsum div{padding:10px 14px;border-radius:8px;background:var(--danger-bg);color:var(--danger);font-weight:700}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(560px,calc(100vw - 24px));pointer-events:none}
+.toastmsg{pointer-events:auto;display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);font-weight:600}
+.toastmsg.error{background:var(--danger);color:#fff}
+@media (prefers-color-scheme:dark){.toastmsg.error{background:#7A1E1E}}
+.toastmsg button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;cursor:pointer;min-height:44px;padding:0 6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+
+<header class="top">
+  <div class="topin">
+    <button class="brand" data-action="nav" data-v="dashboard" aria-label="Lanyard, go to your list">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2l6 10 6-10"/><rect x="6.5" y="12" width="19" height="18" rx="4"/><circle cx="16" cy="19" r="2.6"/><path d="M12 25.5h8"/></svg>
+      Lanyard
+    </button>
+    <nav class="mainnav" aria-label="Main">
+      <button class="navbtn" id="nav-dashboard" data-action="nav" data-v="dashboard">My list</button>
+      <button class="navbtn" id="nav-profile" data-action="nav" data-v="profile">Profile and resume</button>
+    </nav>
+    <div class="topmeta">
+      <span class="chip" id="feechip"></span>
+      <span class="savestate" id="savestate"></span>
+      <button class="btn btn-quiet btn-sm" id="signout" data-action="signout" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1"></main>
+
+<input type="file" id="resume-input" accept=".pdf,.doc,.docx,application/pdf" hidden>
+
+<dialog id="dlg-int" aria-labelledby="dlg-int-title">
+  <form id="int-form" novalidate>
+    <div class="dhead"><h2 id="dlg-int-title">Add an internship</h2>
+      <button type="button" class="btn btn-quiet btn-sm" data-action="close-dialog" data-d="dlg-int" aria-label="Close without saving">Close</button></div>
+    <div class="dbody" id="int-body"></div>
+    <div class="dfoot">
+      <button type="button" class="btn" data-action="close-dialog" data-d="dlg-int">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save internship</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-pay" aria-labelledby="dlg-pay-title">
+  <form id="pay-form" novalidate>
+    <div class="dhead"><h2 id="dlg-pay-title">Submit your application</h2>
+      <button type="button" class="btn btn-quiet btn-sm" data-action="close-dialog" data-d="dlg-pay">Close</button></div>
+    <div class="dbody" id="pay-body"></div>
+    <div class="dfoot">
+      <button type="button" class="btn" data-action="close-dialog" data-d="dlg-pay">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="pay-go">Submit</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" aria-live="polite" aria-atomic="false"></div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+/* ===== PASTE YOUR FIREBASE CONFIG HERE (Firebase console > Project settings > Your apps > Web app) ===== */
+const firebaseConfig={
+  apiKey:'YOUR_API_KEY',
+  authDomain:'YOUR_PROJECT.firebaseapp.com',
+  projectId:'YOUR_PROJECT_ID',
+  storageBucket:'YOUR_PROJECT.appspot.com',
+  messagingSenderId:'YOUR_SENDER_ID',
+  appId:'YOUR_APP_ID'
+};
+/* ===== end config ===== */
+
+const configured=!String(firebaseConfig.apiKey).startsWith('YOUR_');
+let app,auth,db;
+if(configured){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
+
+(function(){
+'use strict';
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const wc=t=>{const m=String(t||'').trim().match(/\S+/g);return m?m.length:0;};
+const FEE=10, WAIVED=['chaz','gavin'], STATEMENT_LIMIT=650, MAX_RESUME=700*1024;
+const STATUSES=[
+  {id:'inprocess',label:'In process'},
+  {id:'submitted',label:'Submitted'},
+  {id:'accepted',label:'Accepted'},
+  {id:'committed',label:'Committed'}
+];
+const sIdx=s=>STATUSES.findIndex(x=>x.id===s);
+const sLabel=s=>(STATUSES[sIdx(s)]||STATUSES[0]).label;
+
+const P={
+  inprocess:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  submitted:'<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
+  accepted:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  committed:'<path d="M5 22V3"/><path d="M5 4h12l-2 4 2 4H5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  external:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  alert:'<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/>',
+  cal:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+};
+const icon=(n,s=20)=>`<svg aria-hidden="true" focusable="false" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[n]||''}</svg>`;
+
+/* dates */
+function parseISO(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
+function today0(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+function toISO(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function addDays(n){const d=today0();d.setDate(d.getDate()+n);return toISO(d);}
+function daysUntil(s){const d=parseISO(s);return d?Math.round((d-today0())/86400000):null;}
+function fmtDate(s,o){const d=parseISO(s);return d?d.toLocaleDateString(undefined,o||{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'';}
+function fmtTs(t){return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
+function fmtSize(b){return b<1024*1024?Math.max(1,Math.round(b/1024))+' KB':(b/1024/1024).toFixed(1)+' MB';}
+
+/* ---------- state ---------- */
+const PROFILE_FIELDS=[
+  {k:'first',label:'First name',req:1,ac:'given-name'},
+  {k:'last',label:'Last name',req:1,ac:'family-name'},
+  {k:'email',label:'Email',req:1,type:'email',ac:'email'},
+  {k:'phone',label:'Phone',type:'tel',ac:'tel'},
+  {k:'school',label:'School',req:1,ac:'organization'},
+  {k:'major',label:'Major',req:1},
+  {k:'gradYear',label:'Expected graduation year',req:1,select:(()=>{const y=new Date().getFullYear();return Array.from({length:7},(_,i)=>String(y+i));})()},
+  {k:'gpa',label:'GPA',hint:'Optional'},
+  {k:'location',label:'City and state',ac:'address-level2'},
+  {k:'website',label:'LinkedIn or portfolio link',type:'url',ac:'url'},
+  {k:'auth',label:'Work authorization',req:1,select:['Authorized to work in the U.S. without sponsorship','Will need sponsorship','Prefer to discuss with the employer']}
+];
+const defaultState=()=>({profile:{first:'',last:'',email:'',phone:'',school:'',major:'',gradYear:'',gpa:'',location:'',website:'',auth:''},statement:'',internships:[],samplesSeeded:false,feesPaid:0});
+let state=defaultState();
+let resume=null;
+let ui={authMode:'signin',loading:false,loadError:false,view:'dashboard',filter:'all',sort:'deadline',query:'',openId:null,section:'overview',returnId:null};
+let editingId=null, payBusy=false;
+
+let currentUser=null, ready=false, saving=false, pendingSave=false, savedJson=new Map(), saveT=null;
+const hasStore=()=>!!(currentUser&&ready);
+function setSaveStatus(k){
+  const el=$('#savestate');if(!el)return;
+  el.className='savestate';
+  if(k==='saving')el.textContent='Saving…';
+  else if(k==='saved')el.textContent='All changes saved';
+  else{el.textContent='Couldn\u2019t save. Changes are still on screen.';el.classList.add('bad');}
+}
+function save(){
+  if(!hasStore())return;
+  setSaveStatus('saving');
+  clearTimeout(saveT);saveT=setTimeout(doSave,700);
+}
+async function doSave(){
+  if(!hasStore())return;
+  if(saving){pendingSave=true;return;}
+  saving=true;
+  const u=currentUser.uid;
+  try{
+    const batch=writeBatch(db);
+    const main=Object.assign({},state);delete main.internships;
+    batch.set(doc(db,'users',u,'data','main'),JSON.parse(JSON.stringify(main)));
+    const next=new Map();
+    state.internships.forEach(it=>{
+      const j=JSON.stringify(it);next.set(it.id,j);
+      if(savedJson.get(it.id)!==j)batch.set(doc(db,'users',u,'internships',it.id),JSON.parse(j));
+    });
+    savedJson.forEach((_,id)=>{if(!next.has(id))batch.delete(doc(db,'users',u,'internships',id));});
+    await batch.commit();
+    savedJson=next;setSaveStatus('saved');
+  }catch(e){console.error(e);setSaveStatus('error');}
+  finally{saving=false;if(pendingSave){pendingSave=false;doSave();}}
+}
+async function saveResume(){
+  if(!hasStore())return;
+  setSaveStatus('saving');
+  try{
+    const ref=doc(db,'users',currentUser.uid,'data','resume');
+    if(resume)await setDoc(ref,resume);else await deleteDoc(ref);
+    setSaveStatus('saved');
+  }catch(e){console.error(e);setSaveStatus('error');toast('Couldn\u2019t save your resume. Try a smaller file.',{error:true});}
+}
+async function loadData(user){
+  const u=user.uid;
+  state=defaultState();resume=null;savedJson=new Map();
+  const [mainSnap,intSnap,resSnap]=await Promise.all([
+    getDoc(doc(db,'users',u,'data','main')),
+    getDocs(collection(db,'users',u,'internships')),
+    getDoc(doc(db,'users',u,'data','resume'))
+  ]);
+  if(mainSnap.exists()){
+    const m=mainSnap.data();state=Object.assign(defaultState(),m);state.profile=Object.assign(defaultState().profile,m.profile||{});
+  }else{
+    const parts=(user.displayName||'').trim().split(/\s+/).filter(Boolean);
+    state.profile.first=parts[0]||'';state.profile.last=parts.slice(1).join(' ');state.profile.email=user.email||'';
+  }
+  state.internships=intSnap.docs.map(d=>d.data());
+  state.internships.forEach(it=>{if(!Array.isArray(it.questions))it.questions=[];savedJson.set(it.id,JSON.stringify(it));});
+  if(resSnap.exists())resume=resSnap.data();
+  if(!state.samplesSeeded&&state.internships.length===0){seedSamples();state.samplesSeeded=true;}
+}
+function seedSamples(){
+  const mk=(o)=>Object.assign({id:uid(),sample:true,location:'',link:'',deadline:'',rolling:false,looking:'',notes:'',questions:[],status:'inprocess',addedAt:Date.now(),submittedAt:null,confirmation:'',feePaid:0},o);
+  const q=(prompt,limit,answer)=>({id:uid(),prompt,limit,answer:answer||''});
+  state.internships.push(
+    mk({company:'Northwind Analytics',role:'Data Analyst Intern',location:'Chicago, IL (hybrid)',link:'https://example.com/northwind/data-analyst-intern',deadline:addDays(9),
+      looking:'Pursuing a degree in statistics, economics, computer science or a related field\nComfortable with SQL and spreadsheets; Python or R is a plus\nClear writing: you will summarize findings for non-technical readers',
+      questions:[q('Why are you interested in working with Northwind\u2019s analytics team?',250),q('Describe a project where you used data to answer a question. What did you find?',400)]}),
+    mk({company:'Harbor & Pine Architects',role:'Design Intern',location:'Seattle, WA (on-site)',link:'https://example.com/harborpine/design-intern',deadline:addDays(21),
+      looking:'Portfolio or class projects that show how you think about space\nFamiliarity with Rhino, Revit or similar tools\nCurious, collaborative, and comfortable giving and receiving critique',
+      questions:[q('Tell us about a space you designed or reimagined.',300),q('What do you hope to learn in a summer in our studio?',150)]}),
+    mk({company:'Cedar Ridge Labs',role:'Research Assistant Intern',location:'Boston, MA',link:'https://example.com/cedarridge/research-intern',deadline:addDays(-6),status:'submitted',submittedAt:Date.now()-5*864e5,confirmation:'LNY-SAMPLE',
+      looking:'Coursework in biology or chemistry\nCareful lab notebook habits',
+      questions:[q('What research question excites you most, and why?',200,'I am most interested in how small changes in protein structure change how cells respond to stress. In my organic chemistry lab I kept a detailed notebook that helped our group find a contamination issue early, and I would like to bring that care to your lab.')]}),
+    mk({company:'Brightside Media',role:'Marketing Intern',location:'Remote',link:'https://example.com/brightside/marketing-intern',deadline:addDays(-20),status:'accepted',submittedAt:Date.now()-19*864e5,confirmation:'LNY-SAMPLE',
+      looking:'Strong writing and an eye for audience\nExperience running a student or club social account',
+      questions:[q('Share a campaign you admire and what you would change.',200,'I admire a local library\u2019s short video series that made reading events feel like invitations rather than announcements. I would add a clear sign-up link to every post.')]})
+  );
+}
+
+/* ---------- derived ---------- */
+const isWaived=()=>WAIVED.includes((state.profile.first||'').trim().toLowerCase());
+const feeNow=()=>isWaived()?0:FEE;
+const money=n=>'$'+n.toFixed(0);
+const cur=()=>state.internships.find(x=>x.id===ui.openId);
+function profileMissing(){
+  const out=[];
+  PROFILE_FIELDS.forEach(f=>{if(f.req&&!String(state.profile[f.k]||'').trim())out.push(f.label);});
+  const em=(state.profile.email||'').trim();
+  if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))out.push('A valid email address');
+  return out;
+}
+const reqCount=()=>PROFILE_FIELDS.filter(f=>f.req).length;
+function qStats(it){
+  const n=it.questions.length;
+  const answered=it.questions.filter(q=>wc(q.answer)>0).length;
+  const over=it.questions.filter(q=>wc(q.answer)>q.limit).length;
+  return {n,answered,over,done:answered===n&&over===0};
+}
+function dueInfo(it){
+  if(it.status!=='inprocess'){return {text:it.submittedAt?'Submitted '+fmtTs(it.submittedAt):'Submitted',cls:'calm',icon:'check'};}
+  if(it.rolling)return {text:'Rolling deadline',cls:'calm',icon:'cal'};
+  const d=daysUntil(it.deadline);
+  if(d===null)return {text:'No deadline added',cls:'calm',icon:'cal'};
+  if(d<0)return {text:'Deadline passed '+fmtDate(it.deadline,{month:'short',day:'numeric'}),cls:'late',icon:'alert'};
+  if(d===0)return {text:'Due today',cls:'soon',icon:'alert'};
+  if(d===1)return {text:'Due tomorrow',cls:'soon',icon:'alert'};
+  if(d<=7)return {text:'Due in '+d+' days ('+fmtDate(it.deadline,{weekday:'short',month:'short',day:'numeric'})+')',cls:'soon',icon:'alert'};
+  return {text:'Due '+fmtDate(it.deadline,{weekday:'short',month:'short',day:'numeric'})+' (in '+d+' days)',cls:'calm',icon:'cal'};
+}
+function deadlineLong(it){
+  if(it.rolling)return 'Rolling. Apply as early as you can.';
+  if(!it.deadline)return 'Not added yet';
+  const d=daysUntil(it.deadline);
+  const base=fmtDate(it.deadline);
+  if(it.status!=='inprocess')return base;
+  if(d<0)return base+'. This date has passed.';
+  if(d===0)return base+'. Due today.';
+  return base+'. '+(d===1?'1 day left.':d+' days left.');
+}
+const splitLines=t=>String(t||'').split(/\r?\n/).map(s=>s.replace(/^\s*[-*•–]\s*/,'').trim()).filter(Boolean);
+const shortLink=u=>{try{const x=new URL(u);const s=x.hostname.replace(/^www\./,'')+(x.pathname==='/'?'':x.pathname);return s.length>60?s.slice(0,57)+'…':s;}catch(e){return u;}};
+
+/* ---------- toast + live ---------- */
+function toast(msg,o={}){
+  const box=$('#toast');
+  const el=document.createElement('div');
+  el.className='toastmsg'+(o.error?' error':'');
+  el.innerHTML='<span>'+esc(msg)+'</span>';
+  if(o.action){const b=document.createElement('button');b.type='button';b.textContent=o.action;b.addEventListener('click',()=>{o.onAction&&o.onAction();el.remove();});el.appendChild(b);}
+  box.appendChild(el);
+  setTimeout(()=>el.remove(),o.action?9000:5000);
+}
+function announce(msg){const l=$('#live');l.textContent='';setTimeout(()=>{l.textContent=msg;},30);}
+
+/* ---------- render shell ---------- */
+const signedIn=()=>!!(configured&&currentUser&&!ui.loading&&!ui.loadError);
+function updateHeader(){
+  const si=signedIn();
+  $('.mainnav').hidden=!si;$('#feechip').hidden=!si;$('#savestate').hidden=!si;$('#signout').hidden=!currentUser||!configured;
+  const chip=$('#feechip');
+  if(isWaived()){chip.className='chip good';chip.innerHTML=icon('check',16)+'Application fee waived';}
+  else{chip.className='chip';chip.textContent=money(FEE)+' per application';}
+  $('#nav-dashboard').setAttribute('aria-current',ui.view==='dashboard'||ui.view==='app'?'page':'false');
+  $('#nav-profile').setAttribute('aria-current',ui.view==='profile'?'page':'false');
+}
+function render(){
+  const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk:null;
+  const m=$('#main');
+  const gate=!configured?viewSetup():ui.loading?viewLoading():!currentUser?viewAuth():ui.loadError?viewLoadError():null;
+  if(gate!==null){m.innerHTML=gate;updateHeader();return;}
+  if(ui.view==='app'&&!cur()){ui.view='dashboard';}
+  m.innerHTML=ui.view==='profile'?viewProfile():ui.view==='app'?viewApp(cur()):viewDashboard();
+  updateHeader();
+  if(ui.view==='dashboard')renderList();
+  if(ui.view==='profile')updateProfileProgress();
+  if(fk){const t=$('[data-fk="'+fk+'"]');if(t)t.focus({preventScroll:true});}
+}
+function go(view,o={}){
+  Object.assign(ui,{view},o);
+  render();window.scrollTo(0,0);
+  const h=$('#h1');if(h)h.focus({preventScroll:true});
+}
+
+/* ---------- sign-in, loading, setup ---------- */
+function viewSetup(){return `<div class="wrap" style="max-width:640px"><div class="card"><h1 id="h1" tabindex="-1" style="font-size:1.7rem">Connect Firebase to finish setup</h1><p class="lede">Open <strong>index.html</strong>, find <strong>firebaseConfig</strong> near the top of the script, and paste in the values from your Firebase project. The README walks through each step.</p></div></div>`;}
+function viewLoading(){return `<div class="wrap" style="max-width:520px"><h1 id="h1" tabindex="-1" style="font-size:1.5rem" role="status">Loading your list…</h1></div>`;}
+function viewLoadError(){return `<div class="wrap" style="max-width:560px"><div class="card"><h1 id="h1" tabindex="-1" style="font-size:1.6rem">We couldn\u2019t load your data</h1><p class="lede">Check your connection and that your Firestore rules are published. Nothing was changed.</p><div class="qactions"><button class="btn btn-primary" data-action="retry">Try again</button><button class="btn" data-action="signout">Sign out</button></div></div></div>`;}
+function viewAuth(){
+  const up=ui.authMode==='signup';
+  return `<div class="wrap" style="max-width:520px"><div class="card">
+    <h1 id="h1" tabindex="-1" style="font-size:1.7rem">${up?'Create your account':'Sign in to Lanyard'}</h1>
+    <p class="lede">Your list, profile and resume are saved to your account and follow you to any device.</p>
+    <button class="btn btn-primary" data-action="google" style="width:100%;margin:18px 0 6px">Continue with Google</button>
+    <p class="muted" style="text-align:center;margin:10px 0">or use your email</p>
+    <form id="auth-form" novalidate>
+      <div class="field"><label for="a-email">Email</label><input type="email" id="a-email" autocomplete="email"></div>
+      <div class="field"><label for="a-pass">Password${up?'<span class="req">at least 6 characters</span>':''}</label><input type="password" id="a-pass" autocomplete="${up?'new-password':'current-password'}" style="width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--field-line);border-radius:8px;background:var(--card);color:var(--ink)"></div>
+      <p class="err" id="auth-err" role="alert"></p>
+      <p class="hint" id="auth-msg" role="status" style="margin-bottom:10px"></p>
+      <button type="submit" class="btn btn-primary" id="auth-go" style="width:100%">${up?'Create account':'Sign in'}</button>
+    </form>
+    <p style="margin-top:14px;display:flex;gap:16px;flex-wrap:wrap"><button class="linkbtn" data-action="auth-mode">${up?'I already have an account':'Create an account'}</button>${up?'':'<button class="linkbtn" data-action="forgot">Forgot password?</button>'}</p>
+  </div></div>`;
+}
+const authMsg=c=>({
+  'auth/invalid-credential':'That email and password don\u2019t match an account.',
+  'auth/wrong-password':'That email and password don\u2019t match an account.',
+  'auth/user-not-found':'That email and password don\u2019t match an account.',
+  'auth/email-already-in-use':'An account with that email already exists. Try signing in.',
+  'auth/weak-password':'Use a password with at least 6 characters.',
+  'auth/invalid-email':'Enter a valid email address.',
+  'auth/missing-password':'Enter your password.',
+  'auth/too-many-requests':'Too many attempts. Wait a moment and try again.',
+  'auth/network-request-failed':'Can\u2019t reach the server. Check your connection.',
+  'auth/unauthorized-domain':'This site\u2019s address isn\u2019t authorized yet. Add it in Firebase under Authentication, Settings, Authorized domains.',
+  'auth/operation-not-allowed':'This sign-in method isn\u2019t turned on in Firebase yet.'
+}[c]||'Something went wrong. Try again.');
+const authErr=m=>{const e=$('#auth-err');if(e)e.textContent=m;const g=$('#auth-msg');if(g&&m)g.textContent='';};
+async function doGoogle(){
+  authErr('');
+  try{await signInWithPopup(auth,new GoogleAuthProvider());}
+  catch(e){
+    if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;
+    if(e.code==='auth/popup-blocked'){signInWithRedirect(auth,new GoogleAuthProvider());return;}
+    authErr(authMsg(e.code));
+  }
+}
+async function doEmail(){
+  const email=$('#a-email').value.trim(), pass=$('#a-pass').value, btn=$('#auth-go');
+  authErr('');
+  if(!email){authErr('Enter your email address.');$('#a-email').focus();return;}
+  if(!pass){authErr('Enter your password.');$('#a-pass').focus();return;}
+  btn.disabled=true;
+  try{
+    if(ui.authMode==='signup')await createUserWithEmailAndPassword(auth,email,pass);
+    else await signInWithEmailAndPassword(auth,email,pass);
+  }catch(e){authErr(authMsg(e.code));btn.disabled=false;}
+}
+async function doForgot(){
+  const email=$('#a-email').value.trim();
+  if(!email){authErr('Enter your email above, then choose Forgot password.');$('#a-email').focus();return;}
+  try{await sendPasswordResetEmail(auth,email);authErr('');$('#auth-msg').textContent='If an account exists for that email, a reset link is on its way.';}
+  catch(e){authErr(authMsg(e.code));}
+}
+async function doSignOut(){
+  clearTimeout(saveT);
+  try{await doSave();}catch(e){}
+  ready=false;
+  try{await signOut(auth);}catch(e){toast('Couldn\u2019t sign out. Try again.',{error:true});}
+}
+async function enter(user){
+  ui.loading=true;ui.loadError=false;render();
+  try{await loadData(user);ready=true;}catch(e){console.error(e);ui.loadError=true;ready=false;}
+  ui.loading=false;
+  if(ui.loadError){render();return;}
+  ui.returnId=null;go('dashboard');
+  save();
+}
+
+/* ---------- dashboard ---------- */
+function viewDashboard(){
+  const counts={all:state.internships.length};
+  STATUSES.forEach(s=>counts[s.id]=state.internships.filter(i=>i.status===s.id).length);
+  const hasSamples=state.internships.some(i=>i.sample);
+  const next=state.internships.filter(i=>i.status==='inprocess'&&!i.rolling&&i.deadline&&daysUntil(i.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline))[0];
+  const lede=next?`Next deadline: ${esc(next.company)}, due ${esc(dueInfo(next).text.replace(/^Due /,''))}.`:'Add internships you find online, finish one shared profile, and apply from here.';
+  const miss=profileMissing();
+  return `<div class="wrap">
+    <div class="pagehead">
+      <div><h1 id="h1" tabindex="-1">Your internship list</h1><p class="lede">${lede}</p></div>
+      <button class="btn btn-primary" data-action="add">${icon('plus')}Add an internship</button>
+    </div>
+    ${hasSamples?`<div class="notice info" role="note">${icon('info')}<span>Sample internships are on your list so you can see how things work.</span><button class="btn btn-sm" data-action="remove-samples">Remove samples</button></div>`:''}
+    <div class="dash">
+      <div>
+        <div class="filters" role="group" aria-label="Filter by status">
+          <button class="fbtn" data-action="filter" data-v="all" data-fk="f-all" aria-pressed="${ui.filter==='all'}">All <span class="n">${counts.all}</span></button>
+          ${STATUSES.map(s=>`<button class="fbtn" data-action="filter" data-v="${s.id}" data-fk="f-${s.id}" aria-pressed="${ui.filter===s.id}">${icon(s.id,18)}${s.label} <span class="n">${counts[s.id]}</span></button>`).join('')}
+        </div>
+        <div class="toolbar">
+          <div class="field searchbox"><label class="sr" for="search">Search your list</label>${icon('search')}<input type="search" id="search" placeholder="Search company, role or location" value="${esc(ui.query)}" autocomplete="off"></div>
+          <div class="field"><label class="sr" for="sort">Sort by</label>
+            <select id="sort" data-fk="sort">
+              ${[['deadline','Soonest deadline'],['added','Recently added'],['company','Company A to Z'],['status','Furthest along']].map(o=>`<option value="${o[0]}"${ui.sort===o[0]?' selected':''}>${o[1]}</option>`).join('')}
+            </select></div>
+        </div>
+        <p class="sr" id="listcount" role="status"></p>
+        <ul id="list"></ul>
+      </div>
+      <aside aria-label="Your shared materials">
+        <div class="card">
+          <h2>Shared materials</h2>
+          <p class="muted">Fill these in once. Every application uses them.</p>
+          <ul class="matlist">
+            <li>${miss.length?icon('alert',22):icon('check',22)}<span>${miss.length?`Profile: ${reqCount()-Math.min(miss.length,reqCount())} of ${reqCount()} required fields`:'Profile complete'}</span></li>
+            <li>${resume?icon('check',22):icon('alert',22)}<span>${resume?'Resume: '+esc(resume.name):'Resume not added'}</span></li>
+            <li>${state.statement.trim()?icon('check',22):icon('info',22)}<span>${state.statement.trim()?'Common statement: '+wc(state.statement)+' words':'Common statement (optional)'}</span></li>
+          </ul>
+          <p style="margin-top:14px"><button class="btn btn-sm" data-action="nav" data-v="profile">Edit profile and resume</button></p>
+        </div>
+        <div class="card">
+          <h2>Application fee</h2>
+          <p>${isWaived()?'Your fee is waived. Submitting costs nothing.':`${money(FEE)} for each internship, paid when you submit it.`}</p>
+          ${state.feesPaid>0?`<p class="muted" style="margin-top:8px">Paid so far: ${money(state.feesPaid)}</p>`:''}
+        </div>
+      </aside>
+    </div>
+  </div>`;
+}
+function sortedFiltered(){
+  const q=ui.query.trim().toLowerCase();
+  let a=state.internships.filter(i=>(ui.filter==='all'||i.status===ui.filter)&&(!q||(i.company+' '+i.role+' '+i.location).toLowerCase().includes(q)));
+  const dl=i=>(i.rolling||!i.deadline)?'9999-12-31':i.deadline;
+  const act=i=>i.status==='inprocess'?0:1;
+  const cmp={
+    deadline:(x,y)=>act(x)-act(y)||dl(x).localeCompare(dl(y))||x.company.localeCompare(y.company),
+    added:(x,y)=>y.addedAt-x.addedAt,
+    company:(x,y)=>x.company.localeCompare(y.company),
+    status:(x,y)=>sIdx(y.status)-sIdx(x.status)||x.company.localeCompare(y.company)
+  }[ui.sort];
+  return a.sort(cmp);
+}
+function rowHTML(it){
+  const d=dueInfo(it), i=sIdx(it.status), qs=qStats(it);
+  const opts=STATUSES.slice(1).map(s=>`<option value="${s.id}"${s.id===it.status?' selected':''}>${s.label}</option>`).join('');
+  return `<li class="row" data-s="${it.status}">
+    <div>
+      <h2>${esc(it.company)}${it.sample?'<span class="tag">Sample</span>':''}</h2>
+      <p class="role">${esc(it.role)}${it.location?' \u00b7 '+esc(it.location):''}</p>
+      <p class="due ${d.cls}">${icon(d.icon,18)}<span>${esc(d.text)}</span></p>
+    </div>
+    <div class="rowstatus">
+      <span class="pill" data-s="${it.status}">${icon(it.status,18)}<span>${sLabel(it.status)}</span></span>
+      ${trackHTML(it.status,true)}
+      ${it.status==='inprocess'&&qs.n?`<span class="hint">${qs.answered} of ${qs.n} written answers started</span>`:''}
+    </div>
+    <div class="rowactions">
+      <button class="btn btn-primary btn-sm" data-action="open" data-id="${it.id}" aria-label="${i===0?'Continue':'View'} application for ${esc(it.company)}">${i===0?'Continue application':'View application'}</button>
+      ${i>0?`<label class="statussel">Update status<select data-statusfor="${it.id}" data-fk="st-${it.id}" aria-label="Update status for ${esc(it.company)}">${opts}</select></label>`:''}
+      <span class="spacer">
+        <button class="btn btn-quiet btn-sm" data-action="edit" data-id="${it.id}" aria-label="Edit details for ${esc(it.company)}">${icon('edit',18)}Edit</button>
+        <button class="btn btn-quiet btn-sm btn-danger" data-action="remove" data-id="${it.id}" aria-label="Remove ${esc(it.company)} from your list">${icon('trash',18)}Remove</button>
+      </span>
+    </div>
+  </li>`;
+}
+function trackHTML(s,mini){
+  const c=sIdx(s);
+  return `<ol class="track${mini?' mini':''}"${mini?' aria-hidden="true"':''}>`+STATUSES.map((st,i)=>`<li data-s="${st.id}" class="${i<c?'done':i===c?'current':'todo'}"${!mini&&i===c?' aria-current="step"':''}><span class="dot">${icon(st.id,mini?14:17)}</span><span class="lbl">${st.label}${!mini&&i<c?'<span class="sr"> (done)</span>':''}</span></li>`).join('')+'</ol>';
+}
+function renderList(){
+  const ul=$('#list');if(!ul)return;
+  const a=sortedFiltered();
+  if(!state.internships.length){
+    ul.innerHTML=`<li class="card empty"><h2>Your list is empty</h2><p>Found an internship online? Paste its link and it will show up here, with its deadline, requirements and questions.</p><button class="btn btn-primary" data-action="add">${icon('plus')}Add an internship</button></li>`;
+  }else if(!a.length){
+    ul.innerHTML=`<li class="card empty"><h2>Nothing matches</h2><p>Try a different search or choose another status.</p><button class="btn" data-action="clear-filters">Show everything</button></li>`;
+  }else ul.innerHTML=a.map(rowHTML).join('');
+  const c=$('#listcount');if(c)c.textContent=a.length+(a.length===1?' internship shown':' internships shown');
+}
+
+/* ---------- profile ---------- */
+function resumeBlock(){
+  if(resume)return `<div class="filecard">${icon('file',30)}<div class="info"><p class="fname">${esc(resume.name)}</p><p class="fmeta">${fmtSize(resume.size)} \u00b7 added ${fmtTs(resume.added)}</p></div>
+    <div class="btns"><button type="button" class="btn btn-sm" data-action="pick-resume">Replace</button><button type="button" class="btn btn-sm btn-quiet btn-danger" data-action="resume-remove">Remove</button></div></div>`;
+  return `<div class="drop" id="drop">${icon('upload',30)}<strong>Add your resume</strong><p>Drag a file here, or choose one from your device. PDF, DOC or DOCX, up to 700 KB.</p><button type="button" class="btn btn-primary" data-action="pick-resume">Choose a file</button></div>`;
+}
+function fieldHTML(f){
+  const v=state.profile[f.k]||'';
+  const lab=`<label for="p-${f.k}">${f.label}${f.req?'<span class="req">required</span>':f.hint?`<span class="req">${f.hint.toLowerCase()}</span>`:''}</label>`;
+  if(f.select)return `<div class="field">${lab}<select id="p-${f.k}" data-profile="${f.k}"><option value="">Choose one</option>${f.select.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+  return `<div class="field">${lab}<input type="${f.type||'text'}" id="p-${f.k}" data-profile="${f.k}" value="${esc(v)}"${f.ac?` autocomplete="${f.ac}"`:''}></div>`;
+}
+function viewProfile(){
+  const back=ui.returnId&&state.internships.find(i=>i.id===ui.returnId);
+  const n=wc(state.statement);
+  return `<div class="wrap" style="max-width:860px">
+    ${back?`<p class="back"><button class="btn btn-sm" data-action="open" data-id="${back.id}">${icon('back',18)}Back to ${esc(back.company)}</button></p>`:''}
+    <div class="pagehead"><div><h1 id="h1" tabindex="-1">Profile and resume</h1><p class="lede">Write it once. Lanyard fills it into every application on your list.</p></div></div>
+    <div class="card">
+      <h2>About you</h2>
+      <p class="muted" id="pprog" style="margin-bottom:16px"></p>
+      <div class="grid2">${PROFILE_FIELDS.map(fieldHTML).join('')}</div>
+    </div>
+    <div class="card">
+      <h2>Resume</h2>
+      <p class="muted" style="margin-bottom:14px">One resume goes with all of your applications. Replace it any time.</p>
+      <div id="resume-slot">${resumeBlock()}</div>
+    </div>
+    <div class="card">
+      <h2><label for="statement">Common statement</label></h2>
+      <p class="muted" style="margin-bottom:12px">Like the Common App essay: write it once, then start any application\u2019s written answer from it. Up to ${STATEMENT_LIMIT} words.</p>
+      <textarea id="statement" rows="12" data-limit="${STATEMENT_LIMIT}" aria-describedby="sc">${esc(state.statement)}</textarea>
+      ${counterHTML('sc',n,STATEMENT_LIMIT)}
+    </div>
+  </div>`;
+}
+function updateProfileProgress(){
+  const el=$('#pprog');if(!el)return;
+  const miss=profileMissing();
+  const done=reqCount()-PROFILE_FIELDS.filter(f=>f.req&&!String(state.profile[f.k]||'').trim()).length;
+  el.textContent=miss.length?`${done} of ${reqCount()} required fields done.`:'All required fields are done.';
+}
+
+/* ---------- counters ---------- */
+function counterState(n,l){return n>l?'over':n>=l*.9?'near':'ok';}
+function counterText(n,l){return n>l?`${n-l} ${n-l===1?'word':'words'} over the ${l}-word limit`:`${n} of ${l} words`;}
+function counterHTML(id,n,l){
+  const st=counterState(n,l);
+  return `<div class="counter" id="${id}" data-state="${st}" data-last="${st}"><div class="bar" aria-hidden="true"><span style="width:${Math.min(100,Math.round(n/l*100))}%"></span></div><span class="ctext">${counterText(n,l)}</span></div>`;
+}
+function updateCounter(ta,limit){
+  const c=document.getElementById(ta.getAttribute('aria-describedby'));if(!c)return;
+  const n=wc(ta.value), st=counterState(n,limit);
+  c.dataset.state=st;
+  c.querySelector('.bar span').style.width=Math.min(100,Math.round(n/limit*100))+'%';
+  c.querySelector('.ctext').textContent=counterText(n,limit);
+  if(c.dataset.last!==st){
+    if(st==='over')announce(`Over the limit by ${n-limit} ${n-limit===1?'word':'words'}.`);
+    else if(c.dataset.last==='over')announce('Back within the word limit.');
+    c.dataset.last=st;
+  }
+}
+
+/* ---------- application view ---------- */
+function viewApp(it){
+  const sections=appSections(it);
+  const sec=sections.find(s=>s.id===ui.section)?ui.section:'overview';
+  ui.section=sec;
+  return `<div class="wrap">
+    <p class="back"><button class="btn btn-sm" data-action="nav" data-v="dashboard">${icon('back',18)}Your list</button></p>
+    <div class="apphead">
+      <div class="top2">
+        <div><h1 id="h1" tabindex="-1">${esc(it.company)}</h1><p class="sub">${esc(it.role)}${it.location?' \u00b7 '+esc(it.location):''}</p></div>
+        <a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">${icon('external',18)}Open original posting<span class="sr"> (opens in a new tab)</span></a>
+      </div>
+      ${trackHTML(it.status,false)}
+    </div>
+    <div class="applayout">
+      <nav aria-label="Application sections"><ul class="sidenav" id="appnav">${navHTML(it)}</ul></nav>
+      <div id="appcontent">${sectionHTML(it,sec)}</div>
+    </div>
+  </div>`;
+}
+function appSections(it){
+  const qs=qStats(it);
+  return [
+    {id:'overview',label:'About this internship'},
+    {id:'profile',label:'Your profile',done:profileMissing().length===0},
+    {id:'resume',label:'Resume',done:!!resume},
+    {id:'questions',label:'Written questions',done:qs.done,sub:qs.n?`${qs.answered} of ${qs.n} answered`:'None added'},
+    {id:'review',label:'Review and submit',done:it.status!=='inprocess'}
+  ];
+}
+function navHTML(it){
+  return appSections(it).map(s=>`<li><button class="navitem" data-action="section" data-v="${s.id}" aria-current="${ui.section===s.id?'page':'false'}">
+    ${s.id==='overview'?icon('info',24):`<span class="ind${s.done?' done':''}">${icon('check',14)}</span>`}
+    <span class="t">${s.label}${s.sub?`<small>${s.sub}</small>`:''}${s.id!=='overview'?`<span class="sr">${s.done?' (complete)':' (not complete)'}</span>`:''}</span></button></li>`).join('');
+}
+function refreshNav(){const n=$('#appnav'),it=cur();if(n&&it)n.innerHTML=navHTML(it);}
+function sectionHTML(it,sec){
+  return {overview:secOverview,profile:secProfile,resume:secResume,questions:secQuestions,review:secReview}[sec](it);
+}
+function setSection(sec){
+  ui.section=sec;
+  const it=cur();
+  $('#appcontent').innerHTML=sectionHTML(it,sec);
+  refreshNav();
+  const h=$('#h2');if(h){h.scrollIntoView({block:'start'});h.focus({preventScroll:true});window.scrollBy(0,-90);}
+}
+function secOverview(it){
+  const looking=splitLines(it.looking), qs=it.questions;
+  return `<div class="card">
+    <h2 id="h2" tabindex="-1">About this internship</h2>
+    <dl class="facts">
+      <div><dt>Deadline</dt><dd>${esc(deadlineLong(it))}</dd></div>
+      <div><dt>Location</dt><dd>${esc(it.location)||'<span class="muted">Not added</span>'}</dd></div>
+      <div><dt>Original application</dt><dd><a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">${esc(shortLink(it.link))}<span class="sr"> (opens in a new tab)</span></a></dd></div>
+      <div><dt>Application fee</dt><dd>${it.status!=='inprocess'?(it.feePaid?money(it.feePaid)+' paid':'Waived'):(isWaived()?'Waived':money(FEE))}</dd></div>
+    </dl>
+    <h3>What they\u2019re looking for</h3>
+    ${looking.length?`<ul class="list">${looking.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:`<p class="muted" style="margin:8px 0 18px">Nothing added yet. Use Edit details to paste the requirements from the posting.</p>`}
+    <h3>What this application includes</h3>
+    <ul class="list">
+      <li>Your shared profile</li>
+      <li>Your shared resume</li>
+      <li>${qs.length?`${qs.length} written ${qs.length===1?'answer':'answers'} (${qs.map(q=>q.limit).join(', ')} word limits)`:'No written questions'}</li>
+    </ul>
+    ${it.notes.trim()?`<h3>Your notes</h3><p style="margin:8px 0 18px;white-space:pre-wrap">${esc(it.notes)}</p>`:''}
+    <div class="qactions">
+      <button class="btn" data-action="edit" data-id="${it.id}">${icon('edit',18)}Edit details</button>
+      ${it.status==='inprocess'?`<button class="btn btn-primary" data-action="section" data-v="${qs.length?'questions':'review'}">${qs.length?'Go to written questions':'Go to review'}</button>`:''}
+    </div>
+  </div>`;
+}
+function secProfile(it){
+  const dl=PROFILE_FIELDS.map(f=>{const v=String(state.profile[f.k]||'').trim();return `<div><dt>${f.label}</dt><dd>${v?esc(v):(f.req?'<span class="missing">Missing</span>':'<span class="muted">Not added</span>')}</dd></div>`;}).join('');
+  const miss=profileMissing();
+  return `<div class="card">
+    <h2 id="h2" tabindex="-1">Your profile</h2>
+    <p class="muted">This comes from your shared profile, so you never retype it.</p>
+    ${miss.length?`<div class="notice" style="margin-top:14px" role="note">${icon('alert')}<span>Still needed: ${esc(miss.join(', '))}.</span></div>`:''}
+    <dl class="profile-dl">${dl}</dl>
+    <p style="margin-top:18px"><button class="btn" data-action="edit-profile">${icon('edit',18)}Edit profile</button></p>
+  </div>`;
+}
+function secResume(it){
+  return `<div class="card">
+    <h2 id="h2" tabindex="-1">Resume</h2>
+    <p class="muted" style="margin-bottom:14px">Your shared resume is sent with this application.${it.status!=='inprocess'?' Changing it now won\u2019t change what you already submitted.':''}</p>
+    <div id="resume-slot">${resumeBlock()}</div>
+  </div>`;
+}
+function secQuestions(it){
+  const locked=it.status!=='inprocess';
+  if(!it.questions.length)return `<div class="card"><h2 id="h2" tabindex="-1">Written questions</h2>
+    <div class="empty"><p>No written questions were added for this internship. If the posting asks any, add them with their word limits.</p>
+    <button class="btn" data-action="edit" data-id="${it.id}">${icon('edit',18)}Edit details</button></div></div>`;
+  return `<h2 id="h2" tabindex="-1" style="margin-bottom:6px">Written questions</h2>
+    <p class="muted" style="margin-bottom:18px">${locked?'Your submitted answers are shown below.':'Your answers save as you type. Word limits match the company\u2019s own form.'}</p>
+    ${it.questions.map((q,i)=>{
+      const n=wc(q.answer);
+      return `<section class="qcard" aria-labelledby="qt-${q.id}">
+        <p class="qmeta">Question ${i+1} of ${it.questions.length}</p>
+        <label class="qlabel" id="qt-${q.id}" for="qa-${q.id}">${esc(q.prompt)}</label>
+        <textarea id="qa-${q.id}" data-answer="${q.id}" data-limit="${q.limit}" aria-describedby="qc-${q.id}"${locked?' readonly':''}>${esc(q.answer)}</textarea>
+        ${counterHTML('qc-'+q.id,n,q.limit)}
+        ${!locked&&state.statement.trim()?`<div class="qactions"><button class="btn btn-sm" data-action="use-statement" data-q="${q.id}">Start from my common statement</button></div>`:''}
+      </section>`;}).join('')}
+    <div class="qactions" style="margin-top:18px">
+      <button class="btn" data-action="copy-answers">${icon('copy',18)}Copy all answers</button>
+      ${locked?'':`<button class="btn btn-primary" data-action="section" data-v="review">Continue to review</button>`}
+    </div>`;
+}
+function checklist(it){
+  const qs=qStats(it), miss=profileMissing(), d=daysUntil(it.deadline);
+  const late=!it.rolling&&d!==null&&d<0;
+  return [
+    {ok:miss.length===0,t:'Profile is complete',d:miss.length?'Still needed: '+miss.join(', ')+'.':'',fix:'profile',fl:'Edit profile'},
+    {ok:!!resume,t:'Resume is attached',d:resume?'':'Add a PDF, DOC or DOCX.',fix:'resume',fl:'Add resume'},
+    {ok:qs.answered===qs.n,t:qs.n?'Every question has an answer':'No written questions to answer',d:qs.answered<qs.n?`${qs.n-qs.answered} still blank.`:'',fix:'questions',fl:'Go to questions'},
+    {ok:qs.over===0,t:'Every answer is within its word limit',d:qs.over?`${qs.over} ${qs.over===1?'answer is':'answers are'} over the limit.`:'',fix:'questions',fl:'Fix answers'},
+    {ok:!late,t:late?'The deadline has passed':'Deadline hasn\u2019t passed',d:late?'This date was '+fmtDate(it.deadline)+'. If the company extended it, edit the details.':'',fix:'edit',fl:'Edit details'}
+  ];
+}
+function secReview(it){
+  if(it.status!=='inprocess'){
+    return `<div class="card"><h2 id="h2" tabindex="-1">Review and submit</h2>
+      <div class="receipt" style="margin-top:14px">
+        <h3>${icon('check',22)} Submitted</h3>
+        <dl>
+          <div><dt>Confirmation number</dt><dd>${esc(it.confirmation||'None')}</dd></div>
+          <div><dt>Submitted on</dt><dd>${it.submittedAt?fmtTs(it.submittedAt):'Unknown'}</dd></div>
+          <div><dt>Fee</dt><dd>${it.feePaid?money(it.feePaid)+' paid':'Waived'}</dd></div>
+        </dl>
+      </div>
+      <p class="muted" style="margin-top:16px">Your profile, resume and answers are kept with this application. Update the status on your list as you hear back.</p>
+      <div class="qactions"><button class="btn" data-action="copy-answers">${icon('copy',18)}Copy all answers</button>
+      <a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">${icon('external',18)}Open original posting<span class="sr"> (opens in a new tab)</span></a></div></div>`;
+  }
+  const items=checklist(it), ready=items.every(i=>i.ok), fee=feeNow();
+  return `<div class="card"><h2 id="h2" tabindex="-1">Review and submit</h2>
+    <p class="muted">Check each item before you submit.</p>
+    <ul class="checklist">${items.map(i=>`<li class="${i.ok?'pass':'fail'}"><span class="mark">${icon(i.ok?'check':'alert',16)}</span><div class="body"><strong>${i.t}${i.ok?'<span class="sr"> (done)</span>':'<span class="sr"> (needs attention)</span>'}</strong>${i.d?`<span class="muted">${esc(i.d)}</span>`:''}</div>${i.ok?'':`<button class="btn btn-sm" data-action="${i.fix==='edit'?'edit':'section'}" data-id="${it.id}" data-v="${i.fix}">${i.fl}</button>`}</li>`).join('')}</ul>
+    <div class="feebox"><div><p style="font-weight:700">Application fee</p><p class="muted">${fee?'Charged once when you submit.':'Waived for your account.'}</p></div><p class="amt">${money(fee)}</p></div>
+    <button class="btn btn-primary" data-action="open-pay"${ready?'':' disabled aria-describedby="notready"'}>${fee?'Pay '+money(fee)+' and submit':'Submit application'}</button>
+    ${ready?'':`<p class="hint" id="notready" style="margin-top:10px">Finish the items above to submit.</p>`}
+  </div>`;
+}
+
+/* ---------- internship dialog ---------- */
+function qrowHTML(q){
+  const id=q.id||uid();
+  return `<div class="qrow" data-qid="${id}">
+    <div class="field"><label for="fqp-${id}">Question</label><textarea id="fqp-${id}" class="qp" rows="2" aria-describedby="e-fqp-${id}">${esc(q.prompt||'')}</textarea><span class="err" id="e-fqp-${id}" data-for="fqp-${id}"></span></div>
+    <div class="field"><label for="fql-${id}">Word limit</label><input id="fql-${id}" class="ql" type="number" inputmode="numeric" min="1" max="5000" value="${q.limit||''}" aria-describedby="e-fql-${id}"><span class="err" id="e-fql-${id}" data-for="fql-${id}"></span></div>
+    <button type="button" class="btn btn-quiet btn-danger" data-action="rm-q" aria-label="Remove this question">${icon('trash',18)}Remove</button>
+  </div>`;
+}
+function formHTML(it){
+  const d=it||{company:'',role:'',location:'',link:'',deadline:'',rolling:false,looking:'',notes:'',questions:[],status:'inprocess'};
+  const locked=d.status!=='inprocess';
+  return `<div id="formsum" class="formsum" role="alert"></div>
+  <div class="field"><label for="f-link">Link to the application<span class="req">required</span></label>
+    <input type="url" id="f-link" value="${esc(d.link)}" placeholder="https://company.com/careers/intern" aria-describedby="h-link e-f-link" autocomplete="off">
+    <span class="hint" id="h-link">Paste the address from the posting you found. You can always reopen it from here.</span><span class="err" id="e-f-link" data-for="f-link"></span></div>
+  <details class="paste"${it?'':' open'}><summary>Paste the posting to fill in details faster</summary>
+    <div class="field"><label for="f-posting" class="sr">Posting text</label>
+      <textarea id="f-posting" rows="6" aria-describedby="h-post" placeholder="Copy the job description and application questions from the company\u2019s page and paste them here."></textarea>
+      <span class="hint" id="h-post">Lanyard can\u2019t read pages on other sites. Paste the text and it will find the deadline, requirements and word limits for you to check.</span></div>
+    <p style="margin-bottom:12px"><button type="button" class="btn btn-sm" data-action="detect">Find details in the text</button></p>
+    <p class="hint" id="detect-msg" role="status" style="margin-bottom:12px"></p>
+  </details>
+  <div class="grid2">
+    <div class="field"><label for="f-company">Company<span class="req">required</span></label><input type="text" id="f-company" value="${esc(d.company)}" aria-describedby="e-f-company" autocomplete="off"><span class="err" id="e-f-company" data-for="f-company"></span></div>
+    <div class="field"><label for="f-role">Role<span class="req">required</span></label><input type="text" id="f-role" value="${esc(d.role)}" aria-describedby="e-f-role" autocomplete="off"><span class="err" id="e-f-role" data-for="f-role"></span></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label for="f-location">Location</label><input type="text" id="f-location" value="${esc(d.location)}" placeholder="City, state, or remote" autocomplete="off"></div>
+    <div class="field"><label for="f-deadline">Deadline</label><input type="date" id="f-deadline" value="${esc(d.deadline)}"${d.rolling?' disabled':''}>
+      <label class="check"><input type="checkbox" id="f-rolling"${d.rolling?' checked':''}> Rolling deadline (no fixed date)</label></div>
+  </div>
+  <div class="field"><label for="f-looking">What they\u2019re looking for</label><textarea id="f-looking" rows="5" aria-describedby="h-look" placeholder="One requirement per line">${esc(d.looking)}</textarea><span class="hint" id="h-look">Requirements, skills and qualities from the posting. One per line.</span></div>
+  <fieldset style="border:0;padding:0;margin:0 0 16px"><legend class="lbl" style="font-weight:700;margin-bottom:6px;padding:0">Written questions</legend>
+    ${locked?`<p class="hint">Questions are locked after you submit.</p>`:`<p class="hint" style="margin-bottom:10px">Add each question the company asks, with its word limit, so your answers are held to the same limits.</p>
+    <div id="qrows">${d.questions.map(qrowHTML).join('')}</div>
+    <button type="button" class="btn btn-sm" data-action="add-q">${icon('plus',18)}Add a question</button>`}
+  </fieldset>
+  <div class="field"><label for="f-notes">Your notes<span class="req">only you see this</span></label><textarea id="f-notes" rows="3">${esc(d.notes)}</textarea></div>`;
+}
+function openForm(id){
+  editingId=id||null;
+  const it=id?state.internships.find(x=>x.id===id):null;
+  $('#dlg-int-title').textContent=it?'Edit internship':'Add an internship';
+  $('#int-body').innerHTML=formHTML(it);
+  const dlg=$('#dlg-int');
+  if(!dlg.open)dlg.showModal();
+  $('#int-body').scrollTop=0;
+}
+function setErr(id,msg){
+  const inp=document.getElementById(id), e=$('.err[data-for="'+id+'"]');
+  if(e)e.textContent=msg||'';
+  if(inp){if(msg)inp.setAttribute('aria-invalid','true');else inp.removeAttribute('aria-invalid');}
+}
+function normLink(raw){
+  let l=raw.trim();if(!l)return {err:'Enter the link to the application, like https://company.com/careers/intern.'};
+  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(l))l='https://'+l;
+  try{const u=new URL(l);if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.'))throw 0;return {url:u.href};}
+  catch(e){return {err:'That doesn\u2019t look like a web address. Include the full link, like https://company.com/apply.'};}
+}
+function guessCompany(url){
+  try{
+    const u=new URL(url);let host=u.hostname.replace(/^www\./,'');
+    const ats=['lever.co','greenhouse.io','ashbyhq.com','smartrecruiters.com','workable.com','jobvite.com','icims.com'];
+    const parts=host.split('.');
+    let name='';
+    if(ats.some(a=>host.endsWith(a)))name=u.pathname.split('/').filter(Boolean)[0]||'';
+    else if(host.includes('myworkdayjobs.com'))name=parts[0];
+    else{
+      const sld=parts.length>=2?parts[parts.length-2]:parts[0];
+      name=['co','com','org','net'].includes(sld)&&parts.length>=3?parts[parts.length-3]:sld;
+    }
+    return name.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).trim();
+  }catch(e){return '';}
+}
+function saveForm(){
+  ['f-link','f-company','f-role'].forEach(i=>setErr(i,''));
+  $$('.qrow').forEach(r=>{const id=r.dataset.qid;setErr('fqp-'+id,'');setErr('fql-'+id,'');});
+  const errs=[];const first=[];
+  const v=id=>$('#'+id).value.trim();
+  const ln=normLink(v('f-link'));
+  if(ln.err){setErr('f-link',ln.err);errs.push('link');first.push('f-link');}
+  else{
+    const dup=state.internships.find(i=>i.link===ln.url&&i.id!==editingId);
+    if(dup){setErr('f-link','This link is already on your list ('+dup.company+', '+dup.role+').');errs.push('link');first.push('f-link');}
+  }
+  if(!v('f-company')){setErr('f-company','Enter the company name.');errs.push('company');first.push('f-company');}
+  if(!v('f-role')){setErr('f-role','Enter the role title.');errs.push('role');first.push('f-role');}
+  const old=editingId?state.internships.find(i=>i.id===editingId):null;
+  const locked=old&&old.status!=='inprocess';
+  let questions=old?old.questions:[];
+  if(!locked){
+    questions=[];
+    $$('.qrow').forEach(r=>{
+      const id=r.dataset.qid, p=$('#fqp-'+id).value.trim(), lraw=$('#fql-'+id).value.trim();
+      if(!p&&!lraw)return;
+      const l=Math.floor(Number(lraw));
+      let bad=false;
+      if(!p){setErr('fqp-'+id,'Enter the question.');bad=true;first.push('fqp-'+id);}
+      if(!(l>=1&&l<=5000)){setErr('fql-'+id,'Enter a limit from 1 to 5000.');bad=true;first.push('fql-'+id);}
+      if(bad){errs.push('q');return;}
+      const prev=old&&old.questions.find(q=>q.id===id);
+      questions.push({id,prompt:p,limit:l,answer:prev?prev.answer:''});
+    });
+  }
+  const sum=$('#formsum');
+  if(errs.length){
+    sum.innerHTML='<div>'+(errs.length===1?'Fix 1 thing to save.':'Fix '+errs.length+' things to save.')+'</div>';
+    const f=document.getElementById(first[0]);if(f)f.focus();
+    return;
+  }
+  sum.innerHTML='';
+  const rolling=$('#f-rolling').checked;
+  const data={company:v('f-company'),role:v('f-role'),location:v('f-location'),link:ln.url,deadline:rolling?'':$('#f-deadline').value,rolling,looking:$('#f-looking').value.trim(),notes:$('#f-notes').value.trim(),questions};
+  if(old){Object.assign(old,data);toast('Saved changes to '+old.company);}
+  else{
+    const it=Object.assign({id:uid(),sample:false,status:'inprocess',addedAt:Date.now(),submittedAt:null,confirmation:'',feePaid:0},data);
+    state.internships.push(it);
+    toast('Added '+it.company,{action:'Open application',onAction:()=>openApp(it.id)});
+  }
+  save();$('#dlg-int').close();editingId=null;render();
+}
+
+/* detect from pasted posting */
+const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function validDate(y,mo,d){const dt=new Date(y,mo-1,d);return(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)?toISO(dt):'';}
+function findDate(s){
+  let m=s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);if(m)return validDate(+m[1],+m[2],+m[3]);
+  m=s.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);if(m){let y=+m[3];if(y<100)y+=2000;return validDate(y,+m[1],+m[2]);}
+  m=s.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i);
+  if(m){
+    const mo=MONTHS.indexOf(m[1].slice(0,3).toLowerCase())+1, d=+m[2];let y=m[3]?+m[3]:today0().getFullYear();
+    if(!m[3]){const t=validDate(y,mo,d);if(t&&parseISO(t)<today0())y++;}
+    return validDate(y,mo,d);
+  }
+  return '';
+}
+function cleanPrompt(line){
+  let p=line.replace(/^\s*(?:[-*•–]|\d+[.)])\s*/,'');
+  p=p.replace(/\s*[\(\[][^)\]]*\d{2,4}\s*-?\s*words?[^)\]]*[\)\]]/ig,'');
+  p=p.replace(/[\s,;:–—-]*(?:(?:up to|max(?:imum)?(?: of)?|no more than|limit(?:ed)? to|under|within|at most)\s*)?\d{2,4}\s*-?\s*words?(?:\s*(?:max(?:imum)?|or (?:less|fewer)|limit))?[.\s]*$/i,'');
+  return p.trim().replace(/[\s:–—-]+$/,'').trim();
+}
+function detect(text){
+  const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const out={deadline:'',looking:[],questions:[]};
+  const kw=/(deadline|apply by|applications? (?:close|due|accepted until)|due (?:by|on)|closes?|closing)/i;
+  for(const l of lines){if(kw.test(l)){const d=findDate(l);if(d){out.deadline=d;break;}}}
+  const used=new Set();
+  lines.forEach((l,i)=>{
+    const m=l.match(/(\d{2,4})\s*-?\s*words?\b/i);if(!m)return;
+    const limit=+m[1];if(limit<10||limit>5000)return;
+    let p=cleanPrompt(l);
+    if(p.length<3&&i>0){p=cleanPrompt(lines[i-1]);used.add(i-1);}
+    if(p.length<4)p='Written question';
+    used.add(i);
+    out.questions.push({id:uid(),prompt:p.slice(0,300),limit,answer:''});
+  });
+  lines.forEach((l,i)=>{
+    if(used.has(i))return;
+    if(/^\s*[-*•–]\s+/.test(l)){const t=l.replace(/^\s*[-*•–]\s+/,'').trim();if(t.length>=8&&t.length<=220&&out.looking.length<8)out.looking.push(t);}
+  });
+  return out;
+}
+function runDetect(){
+  const txt=$('#f-posting').value;
+  const msg=$('#detect-msg');
+  if(!txt.trim()){msg.textContent='Paste the posting text first.';return;}
+  const r=detect(txt), found=[];
+  if(r.deadline){$('#f-rolling').checked=false;$('#f-deadline').disabled=false;$('#f-deadline').value=r.deadline;found.push('a deadline ('+fmtDate(r.deadline,{month:'short',day:'numeric',year:'numeric'})+')');}
+  if(r.looking.length){
+    const el=$('#f-looking');const add=r.looking.join('\n');
+    el.value=el.value.trim()?el.value.trim()+'\n'+add:add;
+    found.push(r.looking.length+(r.looking.length===1?' requirement':' requirements'));
+  }
+  if(r.questions.length&&$('#qrows')){
+    const have=$$('.qp').map(t=>t.value.trim().toLowerCase());
+    let added=0;
+    r.questions.forEach(q=>{if(!have.includes(q.prompt.toLowerCase())){$('#qrows').insertAdjacentHTML('beforeend',qrowHTML(q));added++;}});
+    if(added)found.push(added+(added===1?' question':' questions')+' with word limits');
+  }
+  msg.textContent=found.length?'Found '+found.join(', ')+'. Check them below before you save.':'We didn\u2019t find a deadline, requirements or word limits. You can add them by hand below.';
+}
+
+/* ---------- resume ---------- */
+function handleResume(file){
+  if(!file)return;
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(!['pdf','doc','docx'].includes(ext)){toast('Use a PDF, DOC or DOCX file.',{error:true});return;}
+  if(file.size>MAX_RESUME){toast('That file is '+fmtSize(file.size)+'. Resumes can be up to 700 KB.',{error:true});return;}
+  const r=new FileReader();
+  r.onload=()=>{resume={name:file.name,size:file.size,type:file.type,data:r.result,added:Date.now()};saveResume();render();toast('Resume added');};
+  r.onerror=()=>toast('Couldn\u2019t read that file. Try again.',{error:true});
+  r.readAsDataURL(file);
+}
+
+/* ---------- submit / pay ---------- */
+function luhn(n){let s=0,alt=false;for(let i=n.length-1;i>=0;i--){let d=+n[i];if(alt){d*=2;if(d>9)d-=9;}s+=d;alt=!alt;}return s%10===0;}
+function openPay(){
+  const it=cur();if(!it||it.status!=='inprocess')return;
+  if(!checklist(it).every(i=>i.ok)){setSection('review');return;}
+  const fee=feeNow();
+  $('#dlg-pay-title').textContent=fee?'Pay and submit':'Submit your application';
+  $('#pay-go').textContent=fee?'Pay '+money(fee)+' and submit':'Submit application';
+  $('#pay-go').disabled=false;payBusy=false;
+  $('#pay-body').innerHTML=`<div id="paysum" class="formsum" role="alert"></div>
+    <p><strong>${esc(it.company)}</strong>, ${esc(it.role)}</p>
+    <div class="feebox"><div><p style="font-weight:700">Application fee</p><p class="muted">${fee?'One payment for this internship.':'Waived for your account.'}</p></div><p class="amt">${money(fee)}</p></div>
+    ${fee?`<div class="notice info" role="note">${icon('info')}<span>Demo checkout: no card is charged and card details aren\u2019t kept. Try 4242 4242 4242 4242, any future date, any 3-digit code.</span></div>
+    <div class="field"><label for="p-name">Name on card</label><input type="text" id="p-name" autocomplete="cc-name" aria-describedby="e-p-name"><span class="err" id="e-p-name" data-for="p-name"></span></div>
+    <div class="field"><label for="p-num">Card number</label><input type="text" id="p-num" inputmode="numeric" autocomplete="cc-number" maxlength="23" aria-describedby="e-p-num"><span class="err" id="e-p-num" data-for="p-num"></span></div>
+    <div class="grid2">
+      <div class="field"><label for="p-exp">Expires (MM/YY)</label><input type="text" id="p-exp" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/YY" aria-describedby="e-p-exp"><span class="err" id="e-p-exp" data-for="p-exp"></span></div>
+      <div class="field"><label for="p-cvc">Security code</label><input type="text" id="p-cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="4" aria-describedby="e-p-cvc"><span class="err" id="e-p-cvc" data-for="p-cvc"></span></div>
+    </div>`:`<p class="muted">Your profile, resume and answers will be saved with this application. You can\u2019t edit answers after you submit.</p>`}`;
+  $('#dlg-pay').showModal();
+}
+function submitPay(){
+  if(payBusy)return;
+  const it=cur();if(!it||it.status!=='inprocess')return;
+  const fee=feeNow();
+  if(fee){
+    ['p-name','p-num','p-exp','p-cvc'].forEach(i=>setErr(i,''));
+    const bad=[];
+    if(!$('#p-name').value.trim())bad.push(['p-name','Enter the name on the card.']);
+    const num=$('#p-num').value.replace(/\D/g,'');
+    if(num.length<13||num.length>19||!luhn(num))bad.push(['p-num','Check the card number. It should be 13 to 19 digits.']);
+    const em=/^(0[1-9]|1[0-2])\s*\/\s*(\d{2})$/.exec($('#p-exp').value.trim());
+    const now=new Date();
+    if(!em||(2000+ +em[2])*12+ +em[1]<now.getFullYear()*12+now.getMonth()+1)bad.push(['p-exp',em?'This card has expired.':'Enter the date as MM/YY, like 08/28.']);
+    if(!/^\d{3,4}$/.test($('#p-cvc').value.trim()))bad.push(['p-cvc','Enter the 3 or 4 digit code on the card.']);
+    if(bad.length){bad.forEach(b=>setErr(b[0],b[1]));$('#paysum').innerHTML='<div>'+(bad.length===1?'Fix 1 thing to continue.':'Fix '+bad.length+' things to continue.')+'</div>';$('#'+bad[0][0]).focus();return;}
+  }
+  $('#paysum').innerHTML='';
+  payBusy=true;$('#pay-go').disabled=true;$('#pay-go').textContent=fee?'Processing payment…':'Submitting…';
+  setTimeout(()=>{
+    if(it.status!=='inprocess'){payBusy=false;return;}
+    it.status='submitted';it.submittedAt=Date.now();
+    it.confirmation='LNY-'+Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+    it.feePaid=fee;state.feesPaid+=fee;
+    save();payBusy=false;
+    $('#dlg-pay').close();$('#pay-body').innerHTML='';
+    ui.section='review';render();
+    const h=$('#h2');if(h){h.focus({preventScroll:true});}
+    window.scrollTo(0,0);
+    toast('Application submitted to '+it.company);
+  },900);
+}
+
+/* ---------- misc actions ---------- */
+function openApp(id,section){go('app',{openId:id,section:section||'overview'});}
+function copyText(t){
+  const done=()=>toast('Copied to your clipboard');
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}ta.remove();ok?done():toast('Couldn\u2019t copy automatically. Select the text and copy it by hand.',{error:true});};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb();
+}
+function answersText(it){
+  return it.company+', '+it.role+'\n'+it.link+'\n\n'+it.questions.map(q=>q.prompt+' ('+q.limit+' words max)\n'+(q.answer||'(no answer yet)')).join('\n\n');
+}
+function removeInternship(id){
+  const i=state.internships.findIndex(x=>x.id===id);if(i<0)return;
+  const [it]=state.internships.splice(i,1);save();render();
+  toast('Removed '+it.company,{action:'Undo',onAction:()=>{state.internships.splice(Math.min(i,state.internships.length),0,it);save();render();}});
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-action]');if(!b)return;
+  const a=b.dataset.action, id=b.dataset.id, v=b.dataset.v;
+  switch(a){
+    case 'nav':ui.returnId=null;go(v);break;
+    case 'google':doGoogle();break;
+    case 'forgot':doForgot();break;
+    case 'auth-mode':ui.authMode=ui.authMode==='signup'?'signin':'signup';render();{const h=$('#h1');if(h)h.focus({preventScroll:true});}break;
+    case 'signout':doSignOut();break;
+    case 'retry':if(currentUser)enter(currentUser);break;
+    case 'add':openForm(null);break;
+    case 'edit':openForm(id||ui.openId);break;
+    case 'open':openApp(id);break;
+    case 'remove':removeInternship(id);break;
+    case 'remove-samples':{const n=state.internships.filter(i=>i.sample).length;state.internships=state.internships.filter(i=>!i.sample);save();render();toast('Removed '+n+' sample '+(n===1?'internship':'internships'));break;}
+    case 'filter':ui.filter=v;render();break;
+    case 'clear-filters':ui.filter='all';ui.query='';render();break;
+    case 'section':if(v==='edit')openForm(id||ui.openId);else setSection(v);break;
+    case 'edit-profile':go('profile',{returnId:ui.openId});break;
+    case 'pick-resume':$('#resume-input').click();break;
+    case 'resume-remove':resume=null;saveResume();render();toast('Resume removed');break;
+    case 'use-statement':{
+      const it=cur(),q=it.questions.find(x=>x.id===b.dataset.q),ta=$('#qa-'+q.id);
+      const apply=()=>{ta.value=state.statement;q.answer=ta.value;updateCounter(ta,q.limit);refreshNav();save();ta.focus();};
+      if(ta.value.trim()&&ta.value.trim()!==state.statement.trim()){
+        toast('This answer already has text.',{action:'Replace it',onAction:apply});
+      }else apply();
+      break;}
+    case 'copy-answers':copyText(answersText(cur()));break;
+    case 'add-q':{$('#qrows').insertAdjacentHTML('beforeend',qrowHTML({}));const rows=$$('.qp');rows[rows.length-1].focus();break;}
+    case 'rm-q':{const row=b.closest('.qrow');const nxt=row.nextElementSibling||row.previousElementSibling;row.remove();const f=nxt?nxt.querySelector('.qp'):$('[data-action="add-q"]');if(f)f.focus();break;}
+    case 'detect':runDetect();break;
+    case 'open-pay':openPay();break;
+    case 'close-dialog':$('#'+b.dataset.d).close();if(b.dataset.d==='dlg-pay')$('#pay-body').innerHTML='';break;
+  }
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.answer){
+    const it=cur();if(!it||it.status!=='inprocess')return;
+    const q=it.questions.find(x=>x.id===t.dataset.answer);if(!q)return;
+    q.answer=t.value;updateCounter(t,q.limit);refreshNav();save();
+  }else if(t.dataset.profile){
+    state.profile[t.dataset.profile]=t.value;updateHeader();updateProfileProgress();save();
+  }else if(t.id==='statement'){
+    state.statement=t.value;updateCounter(t,STATEMENT_LIMIT);save();
+  }else if(t.id==='search'){
+    ui.query=t.value;renderList();
+  }else if(t.id==='sort'){
+    ui.sort=t.value;renderList();
+  }else if(t.id==='p-num'){
+    const d=t.value.replace(/\D/g,'').slice(0,19);t.value=d.replace(/(.{4})/g,'$1 ').trim();
+  }else if(t.id==='p-exp'){
+    let d=t.value.replace(/\D/g,'').slice(0,4);if(d.length>=3)d=d.slice(0,2)+'/'+d.slice(2);t.value=d;
+  }else if(t.id==='p-cvc'){
+    t.value=t.value.replace(/\D/g,'').slice(0,4);
+  }else if(t.id==='f-rolling'){
+    $('#f-deadline').disabled=t.checked;if(t.checked)$('#f-deadline').value='';
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.statusfor){
+    const it=state.internships.find(i=>i.id===t.dataset.statusfor);if(!it)return;
+    it.status=t.value;save();render();announce(it.company+' is now '+sLabel(it.status)+'.');
+    toast(it.company+': '+sLabel(it.status));
+  }else if(t.id==='resume-input'){
+    handleResume(t.files&&t.files[0]);t.value='';
+  }else if(t.id==='f-link'){
+    const co=$('#f-company');
+    if(co&&!co.value.trim()){const n=normLink(t.value);if(n.url){const g=guessCompany(n.url);if(g)co.value=g;}}
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='auth-form')doEmail();
+  else if(e.target.id==='int-form')saveForm();
+  else if(e.target.id==='pay-form')submitPay();
+});
+['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault();}));
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.add('over');});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.remove('over');});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){d.classList.remove('over');handleResume(e.dataTransfer.files&&e.dataTransfer.files[0]);}});
+$('#dlg-pay').addEventListener('close',()=>{$('#pay-body').innerHTML='';payBusy=false;});
+
+/* ---------- start ---------- */
+if(configured){
+  ui.loading=true;
+  onAuthStateChanged(auth,user=>{
+    if(user&&currentUser&&user.uid===currentUser.uid)return;
+    currentUser=user;
+    if(user)enter(user);
+    else{ready=false;state=defaultState();resume=null;savedJson=new Map();ui.loading=false;ui.loadError=false;ui.view='dashboard';render();}
+  });
+}
+render();
+})();
+</script>
+</body>
+</html>

@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lanyard: internship applications in one place</title>
+<title>ChazLaunch: internship applications in one place</title>
 <style>
 :root{
   color-scheme:light;
-  --ink:#10243A; --ink2:#41546A; --paper:#F2F5F9; --card:#FFFFFF; --line:#C9D3DE; --soft:#E8EEF5;
-  --field-line:#6F8197;
-  --accent:#1B4DCC; --accent-ink:#FFFFFF; --accent-soft:#E1EAFF; --focus:#0A58FF;
-  --danger:#A31D1D; --danger-bg:#FDE8E8; --warn:#7A4B00; --warn-bg:#FFF0C9; --ok:#0D5C36; --ok-bg:#D5F1E1;
+  --ink:#2A1F22; --ink2:#5A4A4E; --paper:#F6F2F1; --card:#FFFFFF; --line:#DACDCC; --soft:#EFE7E6;
+  --field-line:#85707A;
+  --accent:#800000; --accent-ink:#FFFFFF; --accent-soft:#F1DEDE; --focus:#2A1F22;
+  --btn:#800000; --btn-ink:#FFFFFF; --bar:#6E5A5E;
+  --danger:#B3261E; --danger-bg:#FDE8E6; --warn:#7A4B00; --warn-bg:#FFF0C9; --ok:#0D5C36; --ok-bg:#D5F1E1;
   --s-inprocess-fg:#7A4B00; --s-inprocess-bg:#FFF0C9;
   --s-submitted-fg:#123F9C; --s-submitted-bg:#DCE8FF;
   --s-accepted-fg:#0D5C36;  --s-accepted-bg:#D5F1E1;
   --s-committed-fg:#47278F; --s-committed-bg:#E8DEFF;
-  --shadow:0 1px 2px rgba(16,36,58,.08),0 6px 20px rgba(16,36,58,.06);
+  --shadow:0 1px 2px rgba(42,31,34,.08),0 6px 20px rgba(42,31,34,.06);
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Charter,Georgia,serif;
   --sans:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
 }
 @media (prefers-color-scheme:dark){
   :root{
     color-scheme:dark;
-    --ink:#E8EEF5; --ink2:#AAB8C8; --paper:#0D1925; --card:#152333; --line:#2C4056; --soft:#1B2D40;
-    --field-line:#8196AD;
-    --accent:#86A8FF; --accent-ink:#0A1A36; --accent-soft:#1B2E55; --focus:#A9C3FF;
-    --danger:#FFB4B4; --danger-bg:#4A1B1B; --warn:#FFD98A; --warn-bg:#3A2D0E; --ok:#9BE3BC; --ok-bg:#11382A;
+    --ink:#F3E9E8; --ink2:#C9B8B8; --paper:#1A1213; --card:#251B1C; --line:#4A3A3C; --soft:#2F2324;
+    --field-line:#A08E90;
+    --accent:#EDA9A9; --accent-ink:#2B0A0A; --accent-soft:#3F2123; --focus:#F4D3D3;
+    --btn:#962323; --btn-ink:#FFFFFF; --bar:#BBA9AB;
+    --danger:#FFB4A8; --danger-bg:#4A1D18; --warn:#FFD98A; --warn-bg:#3A2D0E; --ok:#9BE3BC; --ok-bg:#11382A;
     --s-inprocess-fg:#FFD98A; --s-inprocess-bg:#3A2D0E;
     --s-submitted-fg:#B5CCFF; --s-submitted-bg:#172C57;
     --s-accepted-fg:#9BE3BC;  --s-accepted-bg:#11382A;
@@ -46,7 +48,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 h1:focus,h2:focus{outline:none}
 .sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:8px;z-index:100;font-weight:700;text-decoration:none}
+.skip{position:absolute;left:12px;top:-60px;background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:8px;z-index:100;font-weight:700;text-decoration:none}
 .skip:focus{top:12px}
 svg{flex:none;display:block}
 [hidden]{display:none!important}
@@ -77,8 +79,8 @@ svg{flex:none;display:block}
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--field-line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;line-height:1.2}
 .btn:hover{background:var(--soft)}
-.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn-primary:hover{background:var(--accent);filter:brightness(1.1)}
+.btn-primary{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+.btn-primary:hover{background:var(--btn);filter:brightness(1.15)}
 .btn-quiet{border-color:var(--line)}
 .btn-danger{color:var(--danger)}
 .btn[disabled]{opacity:.55;cursor:not-allowed;filter:none}
@@ -173,7 +175,7 @@ details.paste[open] summary{margin-bottom:6px}
 /* word counters */
 .counter{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:.92rem;font-weight:600}
 .counter .bar{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
-.counter .bar span{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .12s}
+.counter .bar span{display:block;height:100%;background:var(--bar);border-radius:4px;transition:width .12s}
 .counter[data-state="near"] .bar span{background:var(--warn)}
 .counter[data-state="near"] .ctext{color:var(--warn)}
 .counter[data-state="over"] .bar span{background:var(--danger)}
@@ -267,9 +269,9 @@ dialog form{display:flex;flex-direction:column;min-height:0;max-height:calc(100v
 
 <header class="top">
   <div class="topin">
-    <button class="brand" data-action="nav" data-v="dashboard" aria-label="Lanyard, go to your list">
-      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2l6 10 6-10"/><rect x="6.5" y="12" width="19" height="18" rx="4"/><circle cx="16" cy="19" r="2.6"/><path d="M12 25.5h8"/></svg>
-      Lanyard
+    <button class="brand" data-action="nav" data-v="dashboard" aria-label="ChazLaunch, go to your list">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3c5 3.5 8 8.5 8 14l-3.5 5h-9L8 17c0-5.5 3-10.5 8-14z"/><circle cx="16" cy="13" r="2.6"/><path d="M8.5 18.5L4 23v4l6-2.5M23.5 18.5L28 23v4l-6-2.5M16 24v5"/></svg>
+      ChazLaunch
     </button>
     <nav class="mainnav" aria-label="Main">
       <button class="navbtn" id="nav-dashboard" data-action="nav" data-v="dashboard">My list</button>
@@ -343,7 +345,7 @@ const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const wc=t=>{const m=String(t||'').trim().match(/\S+/g);return m?m.length:0;};
-const FEE=10, WAIVED=['chaz','gavin'], STATEMENT_LIMIT=650, MAX_RESUME=700*1024;
+const FEE=10, WAIVED=['chaz','gavin','chazlance'], STATEMENT_LIMIT=650, MAX_RESUME=700*1024;
 const STATUSES=[
   {id:'inprocess',label:'In process'},
   {id:'submitted',label:'Submitted'},
@@ -478,10 +480,10 @@ function seedSamples(){
     mk({company:'Harbor & Pine Architects',role:'Design Intern',location:'Seattle, WA (on-site)',link:'https://example.com/harborpine/design-intern',deadline:addDays(21),
       looking:'Portfolio or class projects that show how you think about space\nFamiliarity with Rhino, Revit or similar tools\nCurious, collaborative, and comfortable giving and receiving critique',
       questions:[q('Tell us about a space you designed or reimagined.',300),q('What do you hope to learn in a summer in our studio?',150)]}),
-    mk({company:'Cedar Ridge Labs',role:'Research Assistant Intern',location:'Boston, MA',link:'https://example.com/cedarridge/research-intern',deadline:addDays(-6),status:'submitted',submittedAt:Date.now()-5*864e5,confirmation:'LNY-SAMPLE',
+    mk({company:'Cedar Ridge Labs',role:'Research Assistant Intern',location:'Boston, MA',link:'https://example.com/cedarridge/research-intern',deadline:addDays(-6),status:'submitted',submittedAt:Date.now()-5*864e5,confirmation:'CHZ-SAMPLE',
       looking:'Coursework in biology or chemistry\nCareful lab notebook habits',
       questions:[q('What research question excites you most, and why?',200,'I am most interested in how small changes in protein structure change how cells respond to stress. In my organic chemistry lab I kept a detailed notebook that helped our group find a contamination issue early, and I would like to bring that care to your lab.')]}),
-    mk({company:'Brightside Media',role:'Marketing Intern',location:'Remote',link:'https://example.com/brightside/marketing-intern',deadline:addDays(-20),status:'accepted',submittedAt:Date.now()-19*864e5,confirmation:'LNY-SAMPLE',
+    mk({company:'Brightside Media',role:'Marketing Intern',location:'Remote',link:'https://example.com/brightside/marketing-intern',deadline:addDays(-20),status:'accepted',submittedAt:Date.now()-19*864e5,confirmation:'CHZ-SAMPLE',
       looking:'Strong writing and an eye for audience\nExperience running a student or club social account',
       questions:[q('Share a campaign you admire and what you would change.',200,'I admire a local library\u2019s short video series that made reading events feel like invitations rather than announcements. I would add a clear sign-up link to every post.')]})
   );
@@ -578,7 +580,7 @@ function viewLoadError(){return `<div class="wrap" style="max-width:560px"><div 
 function viewAuth(){
   const up=ui.authMode==='signup';
   return `<div class="wrap" style="max-width:520px"><div class="card">
-    <h1 id="h1" tabindex="-1" style="font-size:1.7rem">${up?'Create your account':'Sign in to Lanyard'}</h1>
+    <h1 id="h1" tabindex="-1" style="font-size:1.7rem">${up?'Create your account':'Sign in to ChazLaunch'}</h1>
     <p class="lede">Your list, profile and resume are saved to your account and follow you to any device.</p>
     <button class="btn btn-primary" data-action="google" style="width:100%;margin:18px 0 6px">Continue with Google</button>
     <p class="muted" style="text-align:center;margin:10px 0">or use your email</p>
@@ -766,7 +768,7 @@ function viewProfile(){
   const n=wc(state.statement);
   return `<div class="wrap" style="max-width:860px">
     ${back?`<p class="back"><button class="btn btn-sm" data-action="open" data-id="${back.id}">${icon('back',18)}Back to ${esc(back.company)}</button></p>`:''}
-    <div class="pagehead"><div><h1 id="h1" tabindex="-1">Profile and resume</h1><p class="lede">Write it once. Lanyard fills it into every application on your list.</p></div></div>
+    <div class="pagehead"><div><h1 id="h1" tabindex="-1">Profile and resume</h1><p class="lede">Write it once. ChazLaunch fills it into every application on your list.</p></div></div>
     <div class="card">
       <h2>About you</h2>
       <p class="muted" id="pprog" style="margin-bottom:16px"></p>
@@ -977,7 +979,7 @@ function formHTML(it){
   <details class="paste"${it?'':' open'}><summary>Paste the posting to fill in details faster</summary>
     <div class="field"><label for="f-posting" class="sr">Posting text</label>
       <textarea id="f-posting" rows="6" aria-describedby="h-post" placeholder="Copy the job description and application questions from the company\u2019s page and paste them here."></textarea>
-      <span class="hint" id="h-post">Lanyard can\u2019t read pages on other sites. Paste the text and it will find the deadline, requirements and word limits for you to check.</span></div>
+      <span class="hint" id="h-post">ChazLaunch can\u2019t read pages on other sites. Paste the text and it will find the deadline, requirements and word limits for you to check.</span></div>
     <p style="margin-bottom:12px"><button type="button" class="btn btn-sm" data-action="detect">Find details in the text</button></p>
     <p class="hint" id="detect-msg" role="status" style="margin-bottom:12px"></p>
   </details>
@@ -1196,7 +1198,7 @@ function submitPay(){
   setTimeout(()=>{
     if(it.status!=='inprocess'){payBusy=false;return;}
     it.status='submitted';it.submittedAt=Date.now();
-    it.confirmation='LNY-'+Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+    it.confirmation='CHZ-'+Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
     it.feePaid=fee;state.feesPaid+=fee;
     save();payBusy=false;
     $('#dlg-pay').close();$('#pay-body').innerHTML='';

@@ -351,9 +351,10 @@ const firebaseConfig={
 };
 /* ===== end config ===== */
 
-/* ===== AI SETUP (see README): paste your reCAPTCHA v3 SITE key (the public one, never the secret key). provider is 'v3' or 'enterprise'. ===== */
+/* ===== AI SETUP (see README): paste your reCAPTCHA Enterprise (Fraud Defense) site key. Firebase no longer accepts new reCAPTCHA v3 registrations, so keep provider:'enterprise'. ===== */
 const APP_CHECK={provider:'enterprise',siteKey:'6LfnBTsuAAAAADnLSrqt7dkuXTMtzQpVTeY3A8_L'};
-const AI_MODEL='gemini-3.8-flash'; /* Gemini model names change; see firebase.google.com/docs/ai-logic/models */
+const AI_MODEL='gemini-3.5-flash-lite'; /* Fast, with the biggest free allowance. Names change; see firebase.google.com/docs/ai-logic/models */
+const AI_TIMEOUT=75000; /* milliseconds before a request is given up on */
 /* ===== end AI setup ===== */
 
 const configured=!String(firebaseConfig.apiKey).startsWith('YOUR_');
@@ -433,11 +434,12 @@ const PROFILE_FIELDS=[
   {k:'major',label:'Major',req:1},
   {k:'gradYear',label:'Expected graduation year',req:1,select:(()=>{const y=new Date().getFullYear();return Array.from({length:7},(_,i)=>String(y+i));})()},
   {k:'gpa',label:'GPA',hint:'Optional'},
+  {k:'address',label:'Street address',hint:'Optional',ac:'street-address'},
   {k:'location',label:'City and state',ac:'address-level2'},
   {k:'website',label:'LinkedIn or portfolio link',type:'url',ac:'url'},
   {k:'auth',label:'Work authorization',req:1,select:['Authorized to work in the U.S. without sponsorship','Will need sponsorship','Prefer to discuss with the employer']}
 ];
-const defaultState=()=>({profile:{first:'',last:'',email:'',phone:'',school:'',major:'',gradYear:'',gpa:'',location:'',website:'',auth:''},statement:'',story:{interests:'',experience:'',strengths:'',voice:''},memory:{text:'',updatedAt:null},internships:[],samplesSeeded:false,feesPaid:0});
+const defaultState=()=>({profile:{first:'',last:'',email:'',phone:'',school:'',major:'',gradYear:'',gpa:'',address:'',location:'',website:'',auth:''},statement:'',story:{interests:'',experience:'',strengths:'',voice:''},memory:{text:'',updatedAt:null},internships:[],samplesSeeded:false,feesPaid:0});
 let state=defaultState();
 let resume=null;
 let ui={pay:'any',authMode:'signin',loading:false,loadError:false,view:'dashboard',filter:'all',sort:'deadline',query:'',openId:null,section:'overview',returnId:null};
@@ -1142,6 +1144,10 @@ function formHTML(it){
     <div class="field"><label for="f-role">Role<span class="req">required</span></label><input type="text" id="f-role" value="${esc(d.role)}" aria-describedby="e-f-role" autocomplete="off"><span class="err" id="e-f-role" data-for="f-role"></span></div>
   </div>
   <div class="grid2">
+    <div class="field"><label for="f-contact">Hiring manager\u2019s name<span class="req">if known</span></label><input type="text" id="f-contact" value="${esc(d.contactName||'')}" autocomplete="off"></div>
+    <div class="field"><label for="f-contacttitle">Hiring manager\u2019s title<span class="req">if known</span></label><input type="text" id="f-contacttitle" value="${esc(d.contactTitle||'')}" placeholder="For example, Human Resources Coordinator" autocomplete="off"></div>
+  </div>
+  <div class="grid2">
     <div class="field"><label for="f-location">Location</label><input type="text" id="f-location" value="${esc(d.location)}" placeholder="City, state, or remote" autocomplete="off"></div>
     <div class="field"><label for="f-deadline">Deadline</label><input type="date" id="f-deadline" value="${esc(d.deadline)}"${d.rolling?' disabled':''}>
       <label class="check"><input type="checkbox" id="f-rolling"${d.rolling?' checked':''}> Rolling deadline (no fixed date)</label></div>
@@ -1259,7 +1265,7 @@ function saveForm(){
   }
   sum.innerHTML='';
   const rolling=$('#f-rolling').checked;
-  const data={company:v('f-company'),role:v('f-role'),location:v('f-location'),link:ln.url,deadline:rolling?'':$('#f-deadline').value,rolling,pay:payData,term:termData,posting:$('#f-posting').value.trim().slice(0,12000),looking:$('#f-looking').value.trim(),notes:$('#f-notes').value.trim(),questions};
+  const data={company:v('f-company'),role:v('f-role'),contactName:v('f-contact'),contactTitle:v('f-contacttitle'),location:v('f-location'),link:ln.url,deadline:rolling?'':$('#f-deadline').value,rolling,pay:payData,term:termData,posting:$('#f-posting').value.trim().slice(0,12000),looking:$('#f-looking').value.trim(),notes:$('#f-notes').value.trim(),questions};
   if(old){Object.assign(old,data);toast('Saved changes to '+old.company);}
   else{
     const it=Object.assign({id:uid(),sample:false,status:'inprocess',addedAt:Date.now(),submittedAt:null,confirmation:'',feePaid:0},data);
@@ -1418,7 +1424,7 @@ const STORY_FIELDS=[
   {k:'voice',label:'How you like to sound',hint:'Optional. For example: warm and direct, no buzzwords.'}
 ];
 const aiBusy={memory:false,resume:false,letter:false};
-const AI_PRIVACY='Nothing is sent until you click a button. When you do, your resume, profile and notes go to Google\u2019s Gemini through Firebase to write the response.';
+const AI_PRIVACY='Nothing is sent until you click a button. When you do, your resume, profile and notes go to Google\u2019s Gemini through Firebase to write the response. On Google\u2019s free tier, Google may use what is sent to improve its products, so only use details you are comfortable sharing.';
 let mammothP=null;
 function loadMammoth(){
   if(window.mammoth)return Promise.resolve(window.mammoth);
@@ -1444,18 +1450,36 @@ async function resumeParts(){
   }
   throw new Error('DOC_UNSUPPORTED');
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function aiInfo(e){
+  const msg=String((e&&e.message)||e||'');
+  const cd=e&&e.customErrorData;
+  let status=cd&&cd.status?+cd.status:0;
+  if(!status){const m=msg.match(/\[(\d{3})\b/);if(m)status=+m[1];}
+  let extra='';try{extra=cd?JSON.stringify(cd):'';}catch(x){}
+  const text=msg+' '+extra;
+  const quota=status===429||/RESOURCE_EXHAUSTED/i.test(text);
+  return {status,text,msg,quota,
+    daily:quota&&(/PerDay|per day|daily/i.test(text)||/limit:\s*0\b/.test(text)),
+    overloaded:[500,502,503,504].includes(status)||/overloaded|UNAVAILABLE|high demand/i.test(text)};
+}
 function aiErrMsg(e){
-  const m=String((e&&e.message)||e||''), c=String((e&&e.code)||'');
-  const all=m+' '+c;
+  const m=String((e&&e.message)||e||'');
   if(m==='DOC_UNSUPPORTED')return 'AI can read PDF and DOCX resumes. Upload yours as a PDF or DOCX and try again.';
   if(m==='RESUME_UNREADABLE')return 'We couldn\u2019t read that resume file. Try uploading it as a PDF.';
   if(m==='APPCHECK_FAILED')return 'reCAPTCHA couldn\u2019t verify this site, so AI is blocked. Check that the key in index.html matches the one in Firebase App Check, that your domain is on the key, then reload the page. The README has a checklist.';
   if(m==='EMPTY')return 'The AI sent back an empty answer. Try again.';
-  if(/app.?check|permission.?denied|403|api.?key|not.?enabled|has not been used/i.test(all))return 'AI isn\u2019t set up for this site yet. Check the AI steps in the README.';
-  if(/429|quota|rate|resource.?exhausted|too many/i.test(all))return 'The AI is busy or the free limit was reached. Wait a minute and try again.';
-  if(/network|fetch|offline|failed to/i.test(all))return 'Couldn\u2019t reach the AI. Check your connection and try again.';
-  if(/safety|blocked|prohibited/i.test(all))return 'The AI declined to answer that. Try rewording your notes.';
-  return 'The AI couldn\u2019t finish. Try again in a moment.';
+  const i=aiInfo(e);
+  const detail=' (Details: '+(i.status?i.status+' ':'')+i.msg.replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim().slice(0,140)+')';
+  if(i.quota)return i.daily?'The free AI allowance for today is used up. It resets at midnight Pacific time. A model with a bigger free allowance, or turning on billing, fixes this.'+detail:'Too many AI requests in a short time. Wait a minute and try again.'+detail;
+  if(i.overloaded)return 'Google\u2019s AI is overloaded right now. Try again in a minute.'+detail;
+  if(i.status===404||/not found|no longer available|not supported for/i.test(i.text))return 'The AI model isn\u2019t available to this project. Check the AI_MODEL line in index.html.'+detail;
+  if(i.status===403||/permission.?denied|app.?check|api.?key|not.?enabled|has not been used/i.test(i.text))return 'AI isn\u2019t set up for this site yet. Check the AI steps in the README.'+detail;
+  if(i.status===400)return 'The AI couldn\u2019t use that request.'+detail;
+  if(/timeout|timed out|abort/i.test(i.text))return 'The AI took too long. Try again.';
+  if(/network|offline|failed to fetch/i.test(i.text))return 'Couldn\u2019t reach the AI. Check your connection and try again.';
+  if(/safety|blocked|prohibited/i.test(i.text))return 'The AI declined to answer that. Try rewording your notes.';
+  return 'The AI couldn\u2019t finish. Try again in a moment.'+detail;
 }
 async function aiGenerate(parts,o){
   if(!ai)throw new Error('403 not set up');
@@ -1463,11 +1487,27 @@ async function aiGenerate(parts,o){
     try{const t=await getToken(appCheck,false);if(t&&t.error)throw t.error;}
     catch(e){console.error('App Check token failed',e);throw new Error('APPCHECK_FAILED');}
   }
-  const model=getGenerativeModel(ai,{model:AI_MODEL,generationConfig:(o&&o.json)?{responseMimeType:'application/json'}:{}});
-  const result=await model.generateContent(parts);
-  const text=result.response.text();
-  if(!text||!String(text).trim())throw new Error('EMPTY');
-  return String(text);
+  for(let attempt=0;;attempt++){
+    try{
+      const model=getGenerativeModel(ai,{model:AI_MODEL,generationConfig:(o&&o.json)?{responseMimeType:'application/json'}:{}},{timeout:AI_TIMEOUT});
+      const result=await model.generateContent(parts);
+      const text=result.response.text();
+      if(!text||!String(text).trim())throw new Error('EMPTY');
+      return String(text);
+    }catch(e){
+      const i=aiInfo(e);
+      const wait=i.overloaded?[2000,5000][attempt]:(i.quota&&!i.daily?[9000][attempt]:undefined);
+      if(wait===undefined||String(e&&e.message)==='EMPTY')throw e;
+      console.warn('AI retry '+(attempt+1),e);
+      toast('Google\u2019s AI is busy. Trying again\u2026');
+      await sleep(wait);
+    }
+  }
+}
+function busyTicker(sel,base){
+  const t0=Date.now();
+  const iv=setInterval(()=>{const b=$(sel);if(b)b.textContent=base+' ('+Math.round((Date.now()-t0)/1000)+'s)';},1000);
+  return ()=>clearInterval(iv);
 }
 function parseJSON(t){return JSON.parse(String(t).trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());}
 const strArr=(a,n)=>Array.isArray(a)?a.map(x=>String(x==null?'':x).trim()).filter(Boolean).slice(0,n):[];
@@ -1517,6 +1557,7 @@ async function buildMemory(){
   const story=storyCtx();
   if(!story&&!resume){toast('Add a few notes in Your story, or upload a resume, first.',{error:true});return;}
   aiBusy.memory=true;refreshMemorySlot();announce('Building your memory…');
+  const stop=busyTicker('[data-action="ai-memory"]','Building your memory…');
   const prevText=state.memory.text;
   try{
     const rp=await resumeParts();
@@ -1546,7 +1587,7 @@ ${prevText.trim()?'Existing memory to update:\n'+prevText.trim():''}`;
     save();
     toast('Career memory updated',{action:'Undo',onAction:()=>{state.memory.text=prevText;save();refreshMemorySlot();}});
   }catch(e){console.error(e);toast(aiErrMsg(e),{error:true});}
-  finally{aiBusy.memory=false;refreshMemorySlot();}
+  finally{stop();aiBusy.memory=false;refreshMemorySlot();}
 }
 /* resume suggestions */
 async function runResumeAI(id){
@@ -1554,6 +1595,7 @@ async function runResumeAI(id){
   if(!it||aiBusy.resume)return;
   if(!resume){toast('Add your resume first.',{error:true});return;}
   aiBusy.resume=true;refreshTailor(id);announce('Reading your resume and the listing…');
+  const stop=busyTicker('[data-action="ai-resume"]','Reading your resume and the listing…');
   try{
     const rp=await resumeParts();
     const prompt=`You are an experienced university career coach. Compare the student's resume with this internship listing and give specific, honest suggestions that make the resume fit this internship better.
@@ -1578,31 +1620,67 @@ ${memoryCtx()}`;
     const out=normResumeAI(parseJSON(raw));
     it.ai=it.ai||{};it.ai.resume=Object.assign(out,{at:Date.now(),resumeName:resume.name});
     save();announce('Resume suggestions are ready.');
-    aiBusy.resume=false;refreshTailor(id,'ai-res-h');
-  }catch(e){console.error(e);aiBusy.resume=false;refreshTailor(id);toast(aiErrMsg(e instanceof SyntaxError?new Error('EMPTY'):e),{error:true});}
+    stop();aiBusy.resume=false;refreshTailor(id,'ai-res-h');
+  }catch(e){console.error(e);stop();aiBusy.resume=false;refreshTailor(id);toast(aiErrMsg(e instanceof SyntaxError?new Error('EMPTY'):e),{error:true});}
 }
 /* cover letter */
+const LETTER_CLOSERS=/^(sincerely|best regards|regards|respectfully|warm regards|thank you)\s*,?\s*$/i;
+function letterHeader(it){
+  const p=state.profile, name=[p.first,p.last].filter(Boolean).join(' ');
+  const date=new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  const clean=a=>a.map(x=>String(x||'').trim()).filter(Boolean);
+  const top=clean([name,p.address,p.location,p.phone,p.email,date]);
+  const to=clean([it.contactName,it.contactTitle,it.company]);
+  const greet=(it.contactName&&it.contactName.trim())?'Dear '+it.contactName.trim()+',':'Dear Hiring Team,';
+  return top.join('\n')+'\n\n'+to.join('\n')+'\n\n'+greet;
+}
+function composeLetter(it,body){
+  const p=state.profile, name=[p.first,p.last].filter(Boolean).join(' ');
+  return letterHeader(it)+'\n\n'+body.trim()+'\n\nSincerely,\n'+name;
+}
+function splitLetter(text){
+  const lines=String(text).split('\n');
+  const gi=lines.findIndex(l=>/^dear\b/i.test(l.trim()));
+  if(gi<0)return null;
+  let ci=-1;
+  for(let i=lines.length-1;i>gi;i--){if(LETTER_CLOSERS.test(lines[i].trim())){ci=i;break;}}
+  if(ci<0)return null;
+  return {head:lines.slice(0,gi+1).join('\n'),body:lines.slice(gi+1,ci).join('\n').trim(),tail:lines.slice(ci).join('\n')};
+}
+function cleanBody(t){
+  let b=String(t).trim().replace(/^```[a-z]*\s*/i,'').replace(/\s*```$/,'').trim();
+  const sp=splitLetter(b);
+  if(sp)b=sp.body;
+  b=b.replace(/^dear [^\n]*\n+/i,'').replace(/\n+\s*(sincerely|best regards|regards|respectfully|warm regards)\s*,?[\s\S]*$/i,'');
+  return b.trim();
+}
 async function runLetterAI(id,adjust){
   const it=state.internships.find(x=>x.id===id);
   if(!it||aiBusy.letter)return;
   if(!resume&&!storyCtx()&&!state.memory.text.trim()){toast('Add your resume or build your career memory first.',{error:true});return;}
-  const prev=(it.ai&&it.ai.letter&&it.ai.letter.text)||'';
+  const cur0=(it.ai&&it.ai.letter&&it.ai.letter.text)||'';
+  let parts0=null;
+  if(adjust&&cur0){
+    parts0=splitLetter(cur0);
+    if(!parts0){toast('Revise needs the greeting (Dear …) and the closing (Sincerely,) to be in your letter. Add them back, or choose Write a new draft.',{error:true});return;}
+  }
   aiBusy.letter=true;refreshTailor(id);announce('Writing your cover letter…');
+  const stop=busyTicker('[data-action="ai-letter"]','Writing your cover letter…');
   try{
     const rp=await resumeParts();
     const angles=(it.ai&&it.ai.resume&&it.ai.resume.coverLetterAngles||[]);
-    const prompt=`Write a one-page cover letter (280 to 360 words) for this student applying to this internship.
+    const prompt=`Write the body paragraphs of a one-page cover letter for this student applying to this internship. Aim for 250 to 320 words in 3 or 4 paragraphs.
 
 Rules:
+- Return ONLY the body paragraphs, separated by blank lines. Do not write a greeting, a closing, a signature, a date, an address block or any heading. Those are added automatically.
 - Use only facts found in the resume, the career memory, the student's notes, or the listing. Do not invent any experience, numbers, names, projects or tools. If a detail would strengthen the letter but is missing, leave a short placeholder in square brackets, like [name a specific project].
-- Open with something specific to the company or the role. Do not open with "I am writing to apply" or similar.
-- Connect 2 or 3 of the listing's requirements to concrete evidence from the student's background: what they did, and what came of it if known.
-- Show real interest in the company's work using only what the listing says. Do not claim knowledge of the company that is not in the listing.
-- Plain, confident, human voice that matches the student's preferred voice if one is given. No cliches (passionate, team player, hard worker, fast learner), no flattery, and do not just repeat the resume.
-- Format: "Dear Hiring Team," then 3 or 4 short paragraphs, then "Sincerely," and the student's name. No headings, no markdown, no date or address block.
-- Return only the letter text.
+- Paragraph 1: introduce the student (year, major and school, only if given) and the role, then connect their interests to what this company or program does, using only what the listing says. Be specific.
+- Paragraph 2: connect 2 or 3 of the listing's requirements to concrete evidence from the student's background: what they did, and what came of it if known. Be honest about areas that are still early.
+- Paragraph 3: what the student hopes to learn and contribute, and how they will follow through. A short, genuine note of thanks can end the letter.
+- First person, plain, confident and human. Match the student's preferred voice if one is given. No cliches (passionate, team player, hard worker, fast learner), no flattery, and do not repeat the resume line by line.
+- No markdown.
 ${angles.length?'\nThemes to lead with:\n'+angles.map(a=>'- '+a).join('\n'):''}
-${adjust&&prev?`\nThe student has a current draft and wants it revised. Their request: ${adjust}\nApply that request to the draft below, keep everything else that works, and keep it to one page.\nCurrent draft:\n${prev}`:''}
+${parts0?`\nThe student has a current draft and wants it revised. Their request: ${adjust}\nApply that request to the body below, keep what already works, and keep it to one page. Return only the revised body paragraphs.\nCurrent body:\n${parts0.body}`:''}
 
 ${listingCtx(it)}
 
@@ -1611,11 +1689,13 @@ ${profileCtx()}
 ${memoryCtx()}
 
 ${storyCtx()&&!state.memory.text.trim()?'The student\u2019s own notes:\n'+storyCtx():''}`;
-    let text=(await aiGenerate([prompt,...rp])).trim().replace(/^```[a-z]*\s*/i,'').replace(/\s*```$/,'').trim();
-    it.ai=it.ai||{};it.ai.letter={text:text.slice(0,4000),at:Date.now()};
+    const body=cleanBody(await aiGenerate([prompt,...rp]));
+    if(!body)throw new Error('EMPTY');
+    const text=parts0?parts0.head+'\n\n'+body+'\n\n'+parts0.tail:composeLetter(it,body);
+    it.ai=it.ai||{};it.ai.letter={text:text.slice(0,5000),at:Date.now()};
     save();announce('Your cover letter is ready.');
-    aiBusy.letter=false;refreshTailor(id,'ai-let-h');
-  }catch(e){console.error(e);aiBusy.letter=false;refreshTailor(id);toast(aiErrMsg(e),{error:true});}
+    stop();aiBusy.letter=false;refreshTailor(id,'ai-let-h');
+  }catch(e){console.error(e);stop();aiBusy.letter=false;refreshTailor(id);toast(aiErrMsg(e),{error:true});}
 }
 function aiResultHTML(r){
   const list=a=>a.length?`<ul class="list">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted" style="margin:6px 0 14px">None.</p>';
@@ -1640,7 +1720,8 @@ function secTailor(it){
   const ln=l?wc(l):0;
   return `<h2 id="h2" tabindex="-1" style="margin-bottom:6px">AI help</h2>
     <p class="muted">Get resume edits and a one-page cover letter aimed at ${esc(it.company)}.</p>
-    <p class="hint" style="margin:6px 0 16px">${AI_PRIVACY}</p>
+    <p class="hint" style="margin:6px 0 6px">${AI_PRIVACY}</p>
+    <p class="hint" style="margin:0 0 16px">Each AI step usually takes 10 to 30 seconds.</p>
     ${hasListing?'':`<div class="notice" role="note">${icon('alert')}<span>The AI can\u2019t see what ${esc(it.company)} wants yet. Paste the posting into Edit details for much better results.</span><button class="btn btn-sm" data-action="edit" data-id="${it.id}">Edit details</button></div>`}
     ${memOk?'':`<div class="notice info" role="note">${icon('info')}<span>Build your career memory for cover letters that sound like you.</span><button class="btn btn-sm" data-action="edit-profile">Go to profile</button></div>`}
     <div class="card">
@@ -1652,7 +1733,8 @@ function secTailor(it){
     </div>
     <div class="card">
       <h3 id="ai-let-h" tabindex="-1">Cover letter</h3>
-      <p class="muted" style="margin-bottom:12px">A one-page draft built from your resume, career memory and this listing. Edit it freely.</p>
+      <p class="muted" style="margin-bottom:12px">A one-page letter in standard business format: your contact details, the date, the hiring manager and organization, then the letter. Edit it freely.</p>
+      ${(()=>{const p=state.profile,m=[!p.location&&'city and state',!p.phone&&'phone number',!p.email&&'email'].filter(Boolean);return m.length?`<p class="hint" style="margin-bottom:12px">Add your ${m.join(', ')} in your profile so the top of the letter is complete. You can add the hiring manager\u2019s name and title in Edit details.</p>`:`<p class="hint" style="margin-bottom:12px">Add the hiring manager\u2019s name and title in Edit details if you know them.</p>`;})()}
       <button class="btn btn-primary" data-action="ai-letter" data-fk="ai-letter"${aiBusy.letter?' disabled':''}>${aiBusy.letter?'Writing your cover letter…':(l?'Write a new draft':'Write my cover letter')}</button>
       ${l?`<div class="field" style="margin-top:16px"><label for="letter-text">Your cover letter<span class="req">saved with this application</span></label>
         <textarea id="letter-text" rows="18" aria-describedby="lc-letter">${esc(l)}</textarea>${counterHTML('lc-letter',ln,LETTER_LIMIT)}

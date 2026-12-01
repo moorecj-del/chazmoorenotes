@@ -244,6 +244,19 @@ details.paste[open] summary{margin-bottom:6px}
 .matlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .matlist li{display:flex;gap:10px;align-items:center}
 
+.whenset{border:0;padding:0;margin:0 0 16px}
+.whenset legend{font-weight:700;padding:0;margin-bottom:4px}
+/* ai */
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:8px 0 16px}
+.chips li{padding:4px 12px;border-radius:999px;background:var(--soft);font-weight:600;font-size:.92rem}
+.edit{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px;background:var(--card)}
+.edit .lab{font-size:.85rem;font-weight:700;color:var(--ink2);margin-top:10px}
+.edit blockquote{margin:4px 0 0;padding:8px 12px;border-left:4px solid var(--line);background:var(--soft);border-radius:0 6px 6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.edit blockquote.new{border-left-color:var(--btn)}
+.edit .why{margin-top:8px;color:var(--ink2);font-size:.95rem}
+.aihead{margin-top:18px;margin-bottom:4px}
+.revise{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+.revise .field{flex:1 1 260px;margin:0}
 /* dialogs */
 dialog{border:0;border-radius:14px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(8,16,28,.6)}
@@ -321,9 +334,11 @@ dialog form{display:flex;flex-direction:column;min-height:0;max-height:calc(100v
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
 <script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {initializeAppCheck,getToken,ReCaptchaV3Provider,ReCaptchaEnterpriseProvider} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js';
+import {getAI,getGenerativeModel,GoogleAIBackend} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js';
 
 /* ===== PASTE YOUR FIREBASE CONFIG HERE (Firebase console > Project settings > Your apps > Web app) ===== */
 const firebaseConfig={
@@ -336,9 +351,23 @@ const firebaseConfig={
 };
 /* ===== end config ===== */
 
+/* ===== AI SETUP (see README): paste your reCAPTCHA v3 SITE key (the public one, never the secret key). provider is 'v3' or 'enterprise'. ===== */
+const APP_CHECK={provider:'v3',siteKey:'6LdsETwuAAAAAJf1Gk7QZUtpB9DKZmQoz5X2QUyj'};
+const AI_MODEL='gemini-3.8-flash'; /* Gemini model names change; see firebase.google.com/docs/ai-logic/models */
+/* ===== end AI setup ===== */
+
 const configured=!String(firebaseConfig.apiKey).startsWith('YOUR_');
-let app,auth,db;
-if(configured){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
+const aiConfigured=configured&&!String(APP_CHECK.siteKey).startsWith('YOUR_');
+let app,auth,db,ai=null,appCheck=null;
+if(configured){
+  app=initializeApp(firebaseConfig);
+  if(aiConfigured){
+    try{appCheck=initializeAppCheck(app,{provider:APP_CHECK.provider==='enterprise'?new ReCaptchaEnterpriseProvider(APP_CHECK.siteKey):new ReCaptchaV3Provider(APP_CHECK.siteKey),isTokenAutoRefreshEnabled:true});}
+    catch(e){console.error('App Check setup failed',e);}
+  }
+  auth=getAuth(app);db=getFirestore(app);
+  if(aiConfigured){try{ai=getAI(app,{backend:new GoogleAIBackend()});}catch(e){console.error('AI setup failed',e);}}
+}
 
 (function(){
 'use strict';
@@ -349,7 +378,7 @@ const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const wc=t=>{const m=String(t||'').trim().match(/\S+/g);return m?m.length:0;};
-const FEE=10, WAIVED=['chaz','gavin','chazlance'], STATEMENT_LIMIT=650, MAX_RESUME=700*1024;
+const FEE=10, WAIVED=['chaz','gavin','chazlance','malik'], STATEMENT_LIMIT=650, MAX_RESUME=700*1024;
 const STATUSES=[
   {id:'inprocess',label:'In process'},
   {id:'submitted',label:'Submitted'},
@@ -379,6 +408,7 @@ const P={
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   dollar:'<path d="M12 3v18"/><path d="M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.7 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
+  brief:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
 };
 const icon=(n,s=20)=>`<svg aria-hidden="true" focusable="false" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[n]||''}</svg>`;
@@ -407,7 +437,7 @@ const PROFILE_FIELDS=[
   {k:'website',label:'LinkedIn or portfolio link',type:'url',ac:'url'},
   {k:'auth',label:'Work authorization',req:1,select:['Authorized to work in the U.S. without sponsorship','Will need sponsorship','Prefer to discuss with the employer']}
 ];
-const defaultState=()=>({profile:{first:'',last:'',email:'',phone:'',school:'',major:'',gradYear:'',gpa:'',location:'',website:'',auth:''},statement:'',internships:[],samplesSeeded:false,feesPaid:0});
+const defaultState=()=>({profile:{first:'',last:'',email:'',phone:'',school:'',major:'',gradYear:'',gpa:'',location:'',website:'',auth:''},statement:'',story:{interests:'',experience:'',strengths:'',voice:''},memory:{text:'',updatedAt:null},internships:[],samplesSeeded:false,feesPaid:0});
 let state=defaultState();
 let resume=null;
 let ui={pay:'any',authMode:'signin',loading:false,loadError:false,view:'dashboard',filter:'all',sort:'deadline',query:'',openId:null,section:'overview',returnId:null};
@@ -465,7 +495,7 @@ async function loadData(user){
     getDoc(doc(db,'users',u,'data','resume'))
   ]);
   if(mainSnap.exists()){
-    const m=mainSnap.data();state=Object.assign(defaultState(),m);state.profile=Object.assign(defaultState().profile,m.profile||{});
+    const m=mainSnap.data();state=Object.assign(defaultState(),m);state.profile=Object.assign(defaultState().profile,m.profile||{});state.story=Object.assign(defaultState().story,m.story||{});state.memory=Object.assign(defaultState().memory,m.memory||{});
   }else{
     const parts=(user.displayName||'').trim().split(/\s+/).filter(Boolean);
     state.profile.first=parts[0]||'';state.profile.last=parts.slice(1).join(' ');state.profile.email=user.email||'';
@@ -478,17 +508,19 @@ async function loadData(user){
 function seedSamples(){
   const mk=(o)=>Object.assign({id:uid(),sample:true,location:'',link:'',deadline:'',rolling:false,looking:'',notes:'',questions:[],status:'inprocess',addedAt:Date.now(),submittedAt:null,confirmation:'',feePaid:0},o);
   const q=(prompt,limit,answer)=>({id:uid(),prompt,limit,answer:answer||''});
+  const sy=today0().getMonth()>=7?today0().getFullYear()+1:today0().getFullYear();
+  const T=(season,a,b,m)=>({season,year:String(sy),start:a?sy+'-'+a:'',end:b?sy+'-'+b:'',monthOnly:!!m});
   state.internships.push(
-    mk({pay:{type:'paid',amount:24,unit:'hour'},company:'Northwind Analytics',role:'Data Analyst Intern',location:'Chicago, IL (hybrid)',link:'https://example.com/northwind/data-analyst-intern',deadline:addDays(9),
+    mk({pay:{type:'paid',amount:24,unit:'hour'},term:T('summer','06-07','08-15'),company:'Northwind Analytics',role:'Data Analyst Intern',location:'Chicago, IL (hybrid)',link:'https://example.com/northwind/data-analyst-intern',deadline:addDays(9),
       looking:'Pursuing a degree in statistics, economics, computer science or a related field\nComfortable with SQL and spreadsheets; Python or R is a plus\nClear writing: you will summarize findings for non-technical readers',
       questions:[q('Why are you interested in working with Northwind\u2019s analytics team?',250),q('Describe a project where you used data to answer a question. What did you find?',400)]}),
-    mk({pay:{type:'stipend',amount:600,unit:'week'},company:'Harbor & Pine Architects',role:'Design Intern',location:'Seattle, WA (on-site)',link:'https://example.com/harborpine/design-intern',deadline:addDays(21),
+    mk({pay:{type:'stipend',amount:600,unit:'week'},term:T('summer','06-01','08-31',true),company:'Harbor & Pine Architects',role:'Design Intern',location:'Seattle, WA (on-site)',link:'https://example.com/harborpine/design-intern',deadline:addDays(21),
       looking:'Portfolio or class projects that show how you think about space\nFamiliarity with Rhino, Revit or similar tools\nCurious, collaborative, and comfortable giving and receiving critique',
       questions:[q('Tell us about a space you designed or reimagined.',300),q('What do you hope to learn in a summer in our studio?',150)]}),
-    mk({pay:{type:'paid',amount:22,unit:'hour'},company:'Cedar Ridge Labs',role:'Research Assistant Intern',location:'Boston, MA',link:'https://example.com/cedarridge/research-intern',deadline:addDays(-6),status:'submitted',submittedAt:Date.now()-5*864e5,confirmation:'CHZ-SAMPLE',
+    mk({pay:{type:'paid',amount:22,unit:'hour'},term:T('summer','06-14','08-20'),company:'Cedar Ridge Labs',role:'Research Assistant Intern',location:'Boston, MA',link:'https://example.com/cedarridge/research-intern',deadline:addDays(-6),status:'submitted',submittedAt:Date.now()-5*864e5,confirmation:'CHZ-SAMPLE',
       looking:'Coursework in biology or chemistry\nCareful lab notebook habits',
       questions:[q('What research question excites you most, and why?',200,'I am most interested in how small changes in protein structure change how cells respond to stress. In my organic chemistry lab I kept a detailed notebook that helped our group find a contamination issue early, and I would like to bring that care to your lab.')]}),
-    mk({pay:{type:'unpaid',amount:null,unit:'hour'},company:'Brightside Media',role:'Marketing Intern',location:'Remote',link:'https://example.com/brightside/marketing-intern',deadline:addDays(-20),status:'accepted',submittedAt:Date.now()-19*864e5,confirmation:'CHZ-SAMPLE',
+    mk({pay:{type:'unpaid',amount:null,unit:'hour'},term:T('summer'),company:'Brightside Media',role:'Marketing Intern',location:'Remote',link:'https://example.com/brightside/marketing-intern',deadline:addDays(-20),status:'accepted',submittedAt:Date.now()-19*864e5,confirmation:'CHZ-SAMPLE',
       looking:'Strong writing and an eye for audience\nExperience running a student or club social account',
       questions:[q('Share a campaign you admire and what you would change.',200,'I admire a local library\u2019s short video series that made reading events feel like invitations rather than announcements. I would add a clear sign-up link to every post.')]})
   );
@@ -545,6 +577,74 @@ function fmtPay(it){
   return a+(p.unit==='total'?' total':'/'+p.unit)+(p.type==='stipend'?' stipend':'');
 }
 const payCls=it=>{const t=payOf(it).type;return t==='paid'||t==='stipend'?'paid':t==='unpaid'?'unpaid':'';};
+const SEASONS=[['','Not listed'],['summer','Summer'],['fall','Fall'],['winter','Winter'],['spring','Spring'],['yearround','Year-round or part-time']];
+const termOf=it=>Object.assign({season:'',year:'',start:'',end:'',monthOnly:false},it.term||{});
+function fmtTerm(it){
+  const t=termOf(it), sn=(SEASONS.find(x=>x[0]===t.season&&t.season)||[])[1]||'';
+  const s0=parseISO(t.start), e0=parseISO(t.end);
+  const mo=d=>d.toLocaleDateString(undefined,{month:'short'});
+  const md=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const mdy=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+  let dates='';
+  if(s0&&e0){
+    const same=s0.getFullYear()===e0.getFullYear();
+    if(t.monthOnly)dates=(mo(s0)===mo(e0)&&same)?mo(s0)+' '+e0.getFullYear():(same?mo(s0)+' to '+mo(e0)+' '+e0.getFullYear():mo(s0)+' '+s0.getFullYear()+' to '+mo(e0)+' '+e0.getFullYear());
+    else{
+      dates=same?md(s0)+' to '+mdy(e0):mdy(s0)+' to '+mdy(e0);
+      const wk=Math.round((e0-s0+86400000)/604800000);
+      if(wk>=2)dates+=' ('+wk+' weeks)';
+    }
+  }else if(s0)dates='Starts '+(t.monthOnly?mo(s0)+' '+s0.getFullYear():mdy(s0));
+  else if(e0)dates='Ends '+(t.monthOnly?mo(e0)+' '+e0.getFullYear():mdy(e0));
+  const seasonTxt=sn?sn+(t.year&&!dates?' '+t.year:''):'';
+  return [seasonTxt,dates].filter(Boolean).join(', ')||'Not listed';
+}
+const M_RE='(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+function findTerm(text){
+  const out={season:'',year:'',start:'',end:'',monthOnly:false};
+  const kw=/(intern|program|term|session|dates?|duration|runs?|starts?|begin|cohort|season|period|commit|summer|fall|spring|winter)/i;
+  const skip=/(deadline|apply by|applications? (?:close|due)|due (?:by|on)|closes?)/i;
+  const lines=text.split(/\r?\n/).filter(l=>kw.test(l)&&!skip.test(l));
+  const mon=m=>MONTHS.indexOf(m.slice(0,3).toLowerCase())+1;
+  const yrFor=(mo,d)=>{let y=today0().getFullYear();const t=parseISO(validDate(y,mo,d));if(t&&t<today0())y++;return y;};
+  const reDay=new RegExp(String.raw`\b${M_RE}\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d{2}))?\s*(?:-|\u2013|\u2014|to|through|thru|until)\s*(?:${M_RE}\.?\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d{2}))?\b`,'i');
+  const reMon=new RegExp(String.raw`\b${M_RE}\s*(?:-|\u2013|\u2014|to|through|thru)\s*${M_RE}\b(?:,?\s*(20\d{2}))?`,'i');
+  for(const l of lines){
+    const m=l.match(reDay);
+    if(m){
+      const m1=mon(m[1]),d1=+m[2],m2=m[4]?mon(m[4]):m1,d2=+m[5];
+      let y1=m[3]?+m[3]:(m[6]?+m[6]:yrFor(m1,d1)), y2=m[6]?+m[6]:y1;
+      if(!m[6]&&!m[3]&&m2<m1)y2=y1+1;
+      const a=validDate(y1,m1,d1),b=validDate(y2,m2,d2);
+      if(a&&b&&b>=a){out.start=a;out.end=b;break;}
+    }
+  }
+  if(!out.start){
+    for(const l of lines){
+      const m=l.match(reMon);
+      if(m){
+        const m1=mon(m[1]),m2=mon(m[2]);let y1=m[3]?+m[3]:today0().getFullYear();
+        if(!m[3]){const t=parseISO(validDate(y1,m1,1));if(t&&new Date(y1,m1,0)<today0())y1++;}
+        const y2=m2<m1?y1+1:y1;
+        out.start=validDate(y1,m1,1);out.end=toISO(new Date(y2,m2,0));out.monthOnly=true;break;
+      }
+    }
+  }
+  if(!out.start){
+    for(const l of lines)if(/\b(?:start(?:s|ing)?|begin(?:s|ning)?)\b/i.test(l)){const d=findDate(l);if(d){out.start=d;break;}}
+    for(const l of lines)if(/\b(?:end(?:s|ing)?|through)\b/i.test(l)&&!/\bstart/i.test(l)){const d=findDate(l);if(d){out.end=d;break;}}
+  }
+  if(out.start&&!out.end&&!out.monthOnly){
+    const w=text.match(/\b(\d{1,2})[-\s]?weeks?\b/i);
+    if(w&&+w[1]>=4&&+w[1]<=52){const d=parseISO(out.start);d.setDate(d.getDate()+(+w[1])*7-1);out.end=toISO(d);}
+  }
+  for(const l of lines){
+    const m=l.match(/\b(summer|fall|autumn|winter|spring|year[-\s]round)\b(?:\s+(?:of\s+)?(20\d{2}))?/i);
+    if(m){const k=m[1].toLowerCase();out.season=k==='autumn'?'fall':k.startsWith('year')?'yearround':k;if(m[2])out.year=m[2];break;}
+  }
+  if(!out.year&&out.start&&out.season)out.year=out.start.slice(0,4);
+  return (out.season||out.start||out.end)?out:null;
+}
 const payMatch=i=>{const t=payOf(i).type;return ui.pay==='any'||ui.pay===t||(ui.pay==='paid'&&t==='stipend');};
 const PAY_UNITS={hour:'hour',hr:'hour',week:'week',wk:'week',month:'month',mo:'month'};
 function findPay(text){
@@ -723,6 +823,7 @@ function viewDashboard(){
             <li>${miss.length?icon('alert',22):icon('check',22)}<span>${miss.length?`Profile: ${reqCount()-Math.min(miss.length,reqCount())} of ${reqCount()} required fields`:'Profile complete'}</span></li>
             <li>${resume?icon('check',22):icon('alert',22)}<span>${resume?'Resume: '+esc(resume.name):'Resume not added'}</span></li>
             <li>${state.statement.trim()?icon('check',22):icon('info',22)}<span>${state.statement.trim()?'Common statement: '+wc(state.statement)+' words':'Common statement (optional)'}</span></li>
+            <li>${state.memory.text.trim()?icon('check',22):icon('info',22)}<span>${state.memory.text.trim()?'Career memory built':'Career memory (optional)'}</span></li>
           </ul>
           <p style="margin-top:14px"><button class="btn btn-sm" data-action="nav" data-v="profile">Edit profile and resume</button></p>
         </div>
@@ -757,6 +858,7 @@ function rowHTML(it){
       <p class="role">${esc(it.role)}${it.location?' \u00b7 '+esc(it.location):''}</p>
       <p class="due ${d.cls}">${icon(d.icon,18)}<span>${esc(d.text)}</span></p>
       <p class="pay ${payCls(it)}">${icon('dollar',18)}<span>${it.pay&&it.pay.type!=='unknown'?esc(fmtPay(it)):'Pay not listed'}</span></p>
+      <p class="pay">${icon('brief',18)}<span>${fmtTerm(it)==='Not listed'?'Dates not listed':'Runs '+esc(fmtTerm(it))}</span></p>
     </div>
     <div class="rowstatus">
       <span class="pill" data-s="${it.status}">${icon(it.status,18)}<span>${sLabel(it.status)}</span></span>
@@ -815,6 +917,16 @@ function viewProfile(){
       <h2>Resume</h2>
       <p class="muted" style="margin-bottom:14px">One resume goes with all of your applications. Replace it any time.</p>
       <div id="resume-slot">${resumeBlock()}</div>
+    </div>
+    <div class="card">
+      <h2>Your story</h2>
+      <p class="muted" style="margin-bottom:16px">Tell ChazLaunch about yourself in your own words. Rough notes are fine. This is what makes cover letters sound like you.</p>
+      ${STORY_FIELDS.map(f=>`<div class="field"><label for="st-${f.k}">${f.label}</label><textarea id="st-${f.k}" data-story="${f.k}" rows="${f.k==='voice'?2:6}" maxlength="4000" aria-describedby="sth-${f.k}">${esc(state.story[f.k]||'')}</textarea><span class="hint" id="sth-${f.k}">${f.hint}</span></div>`).join('')}
+    </div>
+    <div class="card" id="memory-card">
+      <h2>Career memory</h2>
+      <p class="muted" style="margin-bottom:12px">AI reads your story and resume and compiles one clear summary of you. Every cover letter is written from it, so check it and fix anything that\u2019s off.</p>
+      <div id="memory-slot">${memorySlotHTML()}</div>
     </div>
     <div class="card">
       <h2><label for="statement">Common statement</label></h2>
@@ -877,6 +989,7 @@ function appSections(it){
     {id:'overview',label:'About this internship'},
     {id:'profile',label:'Your profile',done:profileMissing().length===0},
     {id:'resume',label:'Resume',done:!!resume},
+    {id:'tailor',label:'AI help',done:!!(it.ai&&it.ai.letter&&it.ai.letter.text),sub:'Resume tips and cover letter'},
     {id:'questions',label:'Written questions',done:qs.done,sub:qs.n?`${qs.answered} of ${qs.n} answered`:'None added'},
     {id:'review',label:'Review and submit',done:it.status!=='inprocess'}
   ];
@@ -888,7 +1001,7 @@ function navHTML(it){
 }
 function refreshNav(){const n=$('#appnav'),it=cur();if(n&&it)n.innerHTML=navHTML(it);}
 function sectionHTML(it,sec){
-  return {overview:secOverview,profile:secProfile,resume:secResume,questions:secQuestions,review:secReview}[sec](it);
+  return {overview:secOverview,profile:secProfile,resume:secResume,tailor:secTailor,questions:secQuestions,review:secReview}[sec](it);
 }
 function setSection(sec){
   ui.section=sec;
@@ -905,6 +1018,7 @@ function secOverview(it){
       <div><dt>Deadline</dt><dd>${esc(deadlineLong(it))}</dd></div>
       <div><dt>Location</dt><dd>${esc(it.location)||'<span class="muted">Not added</span>'}</dd></div>
       <div><dt>Compensation</dt><dd>${esc(fmtPay(it))}</dd></div>
+      <div><dt>When it runs</dt><dd>${esc(fmtTerm(it))}</dd></div>
       <div><dt>Original application</dt><dd><a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">${esc(shortLink(it.link))}<span class="sr"> (opens in a new tab)</span></a></dd></div>
       <div><dt>Application fee</dt><dd>${it.status!=='inprocess'?(it.feePaid?money(it.feePaid)+' paid':'Waived'):(isWaived()?'Waived':money(FEE))}</dd></div>
     </dl>
@@ -1011,14 +1125,15 @@ function formHTML(it){
   const d=it||{company:'',role:'',location:'',link:'',deadline:'',rolling:false,looking:'',notes:'',questions:[],status:'inprocess'};
   const locked=d.status!=='inprocess';
   const pay=payOf(d), showAmt=pay.type==='paid'||pay.type==='stipend';
+  const term=termOf(d), ny=new Date().getFullYear(), years=[ny,ny+1,ny+2].concat(term.year&&!([ny,ny+1,ny+2].map(String).includes(String(term.year)))?[+term.year]:[]).sort();
   return `<div id="formsum" class="formsum" role="alert"></div>
   <div class="field"><label for="f-link">Link to the application<span class="req">required</span></label>
     <input type="url" id="f-link" value="${esc(d.link)}" placeholder="https://company.com/careers/intern" aria-describedby="h-link e-f-link" autocomplete="off">
     <span class="hint" id="h-link">Paste the address from the posting you found. You can always reopen it from here.</span><span class="err" id="e-f-link" data-for="f-link"></span></div>
   <details class="paste"${it?'':' open'}><summary>Paste the posting to fill in details faster</summary>
     <div class="field"><label for="f-posting" class="sr">Posting text</label>
-      <textarea id="f-posting" rows="6" aria-describedby="h-post" placeholder="Copy the job description and application questions from the company\u2019s page and paste them here."></textarea>
-      <span class="hint" id="h-post">ChazLaunch can\u2019t read pages on other sites. Paste the text and it will find the deadline, requirements and word limits for you to check.</span></div>
+      <textarea id="f-posting" rows="6" maxlength="12000" aria-describedby="h-post" placeholder="Copy the job description and application questions from the company\u2019s page and paste them here.">${esc(d.posting||'')}</textarea>
+      <span class="hint" id="h-post">ChazLaunch can\u2019t read pages on other sites. Paste the text and it will find the deadline, requirements and word limits for you to check. It also keeps this text so AI help can read the full posting.</span></div>
     <p style="margin-bottom:12px"><button type="button" class="btn btn-sm" data-action="detect">Find details in the text</button></p>
     <p class="hint" id="detect-msg" role="status" style="margin-bottom:12px"></p>
   </details>
@@ -1039,6 +1154,18 @@ function formHTML(it){
         <select id="f-payunit" aria-label="Pay period">${[['hour','per hour'],['week','per week'],['month','per month'],['total','total for the internship']].map(o=>`<option value="${o[0]}"${pay.unit===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>
       <span class="hint" id="h-pay">In US dollars. Leave blank if the posting doesn\u2019t say.</span><span class="err" id="e-f-payamt" data-for="f-payamt"></span></div>
   </div>
+  <fieldset class="whenset"><legend>When does it run?</legend>
+    <p class="hint" style="margin-bottom:10px">Add what the posting says. A season, a year, exact dates, or just months all work.</p>
+    <div class="grid2">
+      <div class="field"><label for="f-season">Season</label><select id="f-season">${SEASONS.map(o=>`<option value="${o[0]}"${term.season===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>
+      <div class="field"><label for="f-termyear">Year</label><select id="f-termyear"><option value="">Not listed</option>${years.map(y=>`<option value="${y}"${String(term.year)===String(y)?' selected':''}>${y}</option>`).join('')}</select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="f-start">Starts</label><input type="date" id="f-start" value="${esc(term.start)}"></div>
+      <div class="field"><label for="f-end">Ends</label><input type="date" id="f-end" value="${esc(term.end)}" aria-describedby="e-f-end"><span class="err" id="e-f-end" data-for="f-end"></span></div>
+    </div>
+    <label class="check"><input type="checkbox" id="f-monthonly"${term.monthOnly?' checked':''}> The posting only gives months, so show months</label>
+  </fieldset>
   <div class="field"><label for="f-looking">What they\u2019re looking for</label><textarea id="f-looking" rows="5" aria-describedby="h-look" placeholder="One requirement per line">${esc(d.looking)}</textarea><span class="hint" id="h-look">Requirements, skills and qualities from the posting. One per line.</span></div>
   <fieldset style="border:0;padding:0;margin:0 0 16px"><legend class="lbl" style="font-weight:700;margin-bottom:6px;padding:0">Written questions</legend>
     ${locked?`<p class="hint">Questions are locked after you submit.</p>`:`<p class="hint" style="margin-bottom:10px">Add each question the company asks, with its word limit, so your answers are held to the same limits.</p>
@@ -1083,7 +1210,7 @@ function guessCompany(url){
   }catch(e){return '';}
 }
 function saveForm(){
-  ['f-link','f-company','f-role','f-payamt'].forEach(i=>setErr(i,''));
+  ['f-link','f-company','f-role','f-payamt','f-end'].forEach(i=>setErr(i,''));
   $$('.qrow').forEach(r=>{const id=r.dataset.qid;setErr('fqp-'+id,'');setErr('fql-'+id,'');});
   const errs=[];const first=[];
   const v=id=>$('#'+id).value.trim();
@@ -1095,6 +1222,8 @@ function saveForm(){
   }
   if(!v('f-company')){setErr('f-company','Enter the company name.');errs.push('company');first.push('f-company');}
   if(!v('f-role')){setErr('f-role','Enter the role title.');errs.push('role');first.push('f-role');}
+  const termData={season:$('#f-season').value,year:$('#f-termyear').value,start:$('#f-start').value,end:$('#f-end').value,monthOnly:$('#f-monthonly').checked};
+  if(termData.start&&termData.end&&termData.end<termData.start){setErr('f-end','The end date is before the start date.');errs.push('term');first.push('f-end');}
   const ptype=$('#f-paytype').value, praw=$('#f-payamt').value.trim();
   let payData={type:ptype,amount:null,unit:'hour'};
   if(ptype==='paid'||ptype==='stipend'){
@@ -1130,7 +1259,7 @@ function saveForm(){
   }
   sum.innerHTML='';
   const rolling=$('#f-rolling').checked;
-  const data={company:v('f-company'),role:v('f-role'),location:v('f-location'),link:ln.url,deadline:rolling?'':$('#f-deadline').value,rolling,pay:payData,looking:$('#f-looking').value.trim(),notes:$('#f-notes').value.trim(),questions};
+  const data={company:v('f-company'),role:v('f-role'),location:v('f-location'),link:ln.url,deadline:rolling?'':$('#f-deadline').value,rolling,pay:payData,term:termData,posting:$('#f-posting').value.trim().slice(0,12000),looking:$('#f-looking').value.trim(),notes:$('#f-notes').value.trim(),questions};
   if(old){Object.assign(old,data);toast('Saved changes to '+old.company);}
   else{
     const it=Object.assign({id:uid(),sample:false,status:'inprocess',addedAt:Date.now(),submittedAt:null,confirmation:'',feePaid:0},data);
@@ -1162,7 +1291,7 @@ function cleanPrompt(line){
 }
 function detect(text){
   const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  const out={deadline:'',looking:[],questions:[],pay:findPay(text)};
+  const out={deadline:'',looking:[],questions:[],pay:findPay(text),term:findTerm(text)};
   const kw=/(deadline|apply by|applications? (?:close|due|accepted until)|due (?:by|on)|closes?|closing)/i;
   for(const l of lines){if(kw.test(l)){const d=findDate(l);if(d){out.deadline=d;break;}}}
   const used=new Set();
@@ -1193,6 +1322,12 @@ function runDetect(){
     $('#f-payamt').value=r.pay.amount==null?'':r.pay.amount;
     $('#f-payunit').value=r.pay.unit;
     found.push('pay ('+fmtPay({pay:r.pay})+(r.pay.range?', listed as a range, so check the amount':'')+')');
+  }
+  if(r.term){
+    $('#f-season').value=r.term.season;$('#f-termyear').value=r.term.year;
+    if(r.term.year&&$('#f-termyear').value!==String(r.term.year)){const o=document.createElement('option');o.value=o.textContent=r.term.year;$('#f-termyear').appendChild(o);$('#f-termyear').value=r.term.year;}
+    $('#f-start').value=r.term.start;$('#f-end').value=r.term.end;$('#f-monthonly').checked=!!r.term.monthOnly;
+    found.push('when it runs ('+fmtTerm({term:r.term})+')');
   }
   if(r.looking.length){
     const el=$('#f-looking');const add=r.looking.join('\n');
@@ -1273,6 +1408,262 @@ function submitPay(){
   },900);
 }
 
+/* ---------- AI help ---------- */
+const aiReady=()=>!!ai;
+const LETTER_LIMIT=400;
+const STORY_FIELDS=[
+  {k:'interests',label:'Interests and goals',hint:'What you want to work on, what you enjoy, and where you want to be in five years.'},
+  {k:'experience',label:'Experience and projects',hint:'Jobs, research, clubs, classes, side projects. Say what you did and what happened because of it.'},
+  {k:'strengths',label:'Stories and strengths',hint:'A time you led, solved something hard, or learned fast. Specific moments make strong letters.'},
+  {k:'voice',label:'How you like to sound',hint:'Optional. For example: warm and direct, no buzzwords.'}
+];
+const aiBusy={memory:false,resume:false,letter:false};
+const AI_PRIVACY='Nothing is sent until you click a button. When you do, your resume, profile and notes go to Google\u2019s Gemini through Firebase to write the response.';
+let mammothP=null;
+function loadMammoth(){
+  if(window.mammoth)return Promise.resolve(window.mammoth);
+  if(!mammothP)mammothP=new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mammoth@1.13.0/mammoth.browser.min.js';
+    sc.onload=()=>res(window.mammoth);sc.onerror=()=>{mammothP=null;rej(new Error('RESUME_UNREADABLE'));};document.head.appendChild(sc);
+  });
+  return mammothP;
+}
+function b64ToBuf(b64){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;}
+async function resumeParts(){
+  if(!resume)return [];
+  const ext=(resume.name.split('.').pop()||'').toLowerCase();
+  const b64=String(resume.data||'').split(',')[1]||'';
+  if(!b64)throw new Error('RESUME_UNREADABLE');
+  if(ext==='pdf')return ['The student\u2019s resume is attached as a PDF.',{inlineData:{mimeType:'application/pdf',data:b64}}];
+  if(ext==='docx'){
+    const m=await loadMammoth();
+    const r=await m.extractRawText({arrayBuffer:b64ToBuf(b64)});
+    const t=String(r.value||'').trim();
+    if(!t)throw new Error('RESUME_UNREADABLE');
+    return ['The student\u2019s resume text:\n'+t.slice(0,20000)];
+  }
+  throw new Error('DOC_UNSUPPORTED');
+}
+function aiErrMsg(e){
+  const m=String((e&&e.message)||e||''), c=String((e&&e.code)||'');
+  const all=m+' '+c;
+  if(m==='DOC_UNSUPPORTED')return 'AI can read PDF and DOCX resumes. Upload yours as a PDF or DOCX and try again.';
+  if(m==='RESUME_UNREADABLE')return 'We couldn\u2019t read that resume file. Try uploading it as a PDF.';
+  if(m==='APPCHECK_FAILED')return 'reCAPTCHA couldn\u2019t verify this site, so AI is blocked. Check that the key in index.html matches the one in Firebase App Check, that your domain is on the key, then reload the page. The README has a checklist.';
+  if(m==='EMPTY')return 'The AI sent back an empty answer. Try again.';
+  if(/app.?check|permission.?denied|403|api.?key|not.?enabled|has not been used/i.test(all))return 'AI isn\u2019t set up for this site yet. Check the AI steps in the README.';
+  if(/429|quota|rate|resource.?exhausted|too many/i.test(all))return 'The AI is busy or the free limit was reached. Wait a minute and try again.';
+  if(/network|fetch|offline|failed to/i.test(all))return 'Couldn\u2019t reach the AI. Check your connection and try again.';
+  if(/safety|blocked|prohibited/i.test(all))return 'The AI declined to answer that. Try rewording your notes.';
+  return 'The AI couldn\u2019t finish. Try again in a moment.';
+}
+async function aiGenerate(parts,o){
+  if(!ai)throw new Error('403 not set up');
+  if(appCheck){
+    try{const t=await getToken(appCheck,false);if(t&&t.error)throw t.error;}
+    catch(e){console.error('App Check token failed',e);throw new Error('APPCHECK_FAILED');}
+  }
+  const model=getGenerativeModel(ai,{model:AI_MODEL,generationConfig:(o&&o.json)?{responseMimeType:'application/json'}:{}});
+  const result=await model.generateContent(parts);
+  const text=result.response.text();
+  if(!text||!String(text).trim())throw new Error('EMPTY');
+  return String(text);
+}
+function parseJSON(t){return JSON.parse(String(t).trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());}
+const strArr=(a,n)=>Array.isArray(a)?a.map(x=>String(x==null?'':x).trim()).filter(Boolean).slice(0,n):[];
+const cut=(x,n)=>String(x==null?'':x).trim().slice(0,n);
+function normResumeAI(o){
+  o=o&&typeof o==='object'?o:{};
+  const r={fitSummary:cut(o.fitSummary,900),strengths:strArr(o.strengths,6),gaps:strArr(o.gaps,6),keywords:strArr(o.keywords,12),coverLetterAngles:strArr(o.coverLetterAngles,4),summaryRewrite:cut(o.summaryRewrite,600),
+    edits:(Array.isArray(o.edits)?o.edits:[]).map(e=>({section:cut(e&&e.section,80),original:cut(e&&e.original,600),suggested:cut(e&&e.suggested,800),why:cut(e&&e.why,400)})).filter(e=>e.suggested).slice(0,10)};
+  if(!r.fitSummary&&!r.edits.length)throw new Error('EMPTY');
+  return r;
+}
+/* context blocks */
+function profileCtx(){
+  const p=state.profile;
+  return ['Student profile:','Name: '+([p.first,p.last].filter(Boolean).join(' ')||'(not given)'),p.school&&'School: '+p.school,p.major&&'Major: '+p.major,p.gradYear&&'Expected graduation: '+p.gradYear,p.gpa&&'GPA: '+p.gpa,p.location&&'Location: '+p.location].filter(Boolean).join('\n');
+}
+function storyCtx(){
+  const s=state.story;
+  return [['Interests and goals',s.interests],['Experience and projects',s.experience],['Stories and strengths',s.strengths],['Preferred writing voice',s.voice]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+':\n'+String(x[1]).trim()).join('\n\n');
+}
+function memoryCtx(){const t=state.memory.text.trim();return t?'Career memory (compiled earlier and checked by the student):\n'+t:'';}
+function listingCtx(it){
+  const qs=it.questions.map(q=>'- '+q.prompt+' (limit '+q.limit+' words)').join('\n');
+  return ['Internship listing:','Company: '+it.company,'Role: '+it.role,it.location&&'Location: '+it.location,it.pay&&it.pay.type!=='unknown'&&'Compensation: '+fmtPay(it),fmtTerm(it)!=='Not listed'&&'When the internship runs: '+fmtTerm(it),
+    it.looking&&it.looking.trim()&&'What they are looking for:\n'+it.looking.trim(),it.posting&&it.posting.trim()&&'Full posting text:\n'+it.posting.trim().slice(0,12000),qs&&'Written questions on the application:\n'+qs,it.notes&&it.notes.trim()&&'Student\u2019s own notes about this internship:\n'+it.notes.trim()].filter(Boolean).join('\n\n');
+}
+/* focus-safe partial refreshes */
+function keepFocus(fn){const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk:null;fn();if(fk){const t=$('[data-fk="'+fk+'"]');if(t)t.focus({preventScroll:true});}}
+function refreshMemorySlot(){const el=$('#memory-slot');if(el)keepFocus(()=>{el.innerHTML=memorySlotHTML();});}
+function refreshTailor(id,focusId){
+  const it=cur();
+  if(ui.view!=='app'||ui.section!=='tailor'||!it||it.id!==id)return;
+  keepFocus(()=>{$('#appcontent').innerHTML=secTailor(it);refreshNav();});
+  if(focusId){const f=document.getElementById(focusId);if(f)f.focus({preventScroll:true});}
+}
+/* memory */
+function memorySlotHTML(){
+  const m=state.memory, busy=aiBusy.memory;
+  if(!aiReady())return `<div class="notice" role="note">${icon('info')}<span>AI help isn\u2019t switched on for this site yet. The README explains the setup.</span></div>`;
+  return `<p class="hint" style="margin-bottom:12px">${AI_PRIVACY}</p>
+    <div class="qactions"><button class="btn btn-primary" data-action="ai-memory" data-fk="ai-memory"${busy?' disabled':''}>${busy?'Building your memory…':(m.text.trim()?'Update memory from my story and resume':'Build my memory')}</button></div>
+    ${m.text.trim()?`<div class="field" style="margin-top:16px"><label for="memory-text">Your career memory<span class="req">edit anything that\u2019s wrong</span></label><textarea id="memory-text" rows="14" maxlength="6000" aria-describedby="mem-h">${esc(m.text)}</textarea><span class="hint" id="mem-h">${m.updatedAt?'Last built '+fmtTs(m.updatedAt)+'. ':''}Cover letters are written from this.</span></div>`:`<p class="muted" style="margin-top:12px">Nothing here yet. Add some notes in Your story above and upload a resume, then build your memory.</p>`}`;
+}
+async function buildMemory(){
+  if(aiBusy.memory)return;
+  if(!aiReady()){toast('AI isn\u2019t set up yet. See the README.',{error:true});return;}
+  const story=storyCtx();
+  if(!story&&!resume){toast('Add a few notes in Your story, or upload a resume, first.',{error:true});return;}
+  aiBusy.memory=true;refreshMemorySlot();announce('Building your memory…');
+  const prevText=state.memory.text;
+  try{
+    const rp=await resumeParts();
+    const prompt=`You are helping a college student build a "career memory": a compact, accurate summary that will later be used to write tailored resumes and cover letters.
+
+Use ONLY the information below (their resume and their own notes). Write plain text under these headings, each followed by short lines that start with "- ":
+Snapshot
+Interests and goals
+Experience (for each item: the role or project, what the student did, and the result, with numbers only if they were given)
+Skills and tools
+Stories worth telling (specific moments that show skill or character)
+Voice (how the student wants to sound; write "not specified" if unknown)
+
+Rules:
+- Do not invent anything. Do not add employers, dates, numbers, tools or achievements that are not in the sources.
+- If the resume and the notes disagree, keep both and add "(check this)".
+- If an existing memory is given, merge it: keep what is still supported, add anything new, and drop nothing the student wrote unless it is contradicted.
+- Keep it under 450 words. Use no markdown other than the "- " lines.
+
+${profileCtx()}
+
+${story?'The student\u2019s own notes:\n'+story:'The student wrote no notes yet.'}
+
+${prevText.trim()?'Existing memory to update:\n'+prevText.trim():''}`;
+    const text=await aiGenerate([prompt,...rp]);
+    state.memory={text:text.trim().slice(0,6000),updatedAt:Date.now()};
+    save();
+    toast('Career memory updated',{action:'Undo',onAction:()=>{state.memory.text=prevText;save();refreshMemorySlot();}});
+  }catch(e){console.error(e);toast(aiErrMsg(e),{error:true});}
+  finally{aiBusy.memory=false;refreshMemorySlot();}
+}
+/* resume suggestions */
+async function runResumeAI(id){
+  const it=state.internships.find(x=>x.id===id);
+  if(!it||aiBusy.resume)return;
+  if(!resume){toast('Add your resume first.',{error:true});return;}
+  aiBusy.resume=true;refreshTailor(id);announce('Reading your resume and the listing…');
+  try{
+    const rp=await resumeParts();
+    const prompt=`You are an experienced university career coach. Compare the student's resume with this internship listing and give specific, honest suggestions that make the resume fit this internship better.
+
+Rules:
+- Use only facts that appear in the resume, the student's profile, or their career memory. Never invent experience, employers, metrics, tools or dates.
+- If a change would need information the resume doesn't contain, put it in "gaps" as something the student could add if it is true. Do not put it in "edits".
+- Each edit rewrites something that is already on the resume. Quote the original exactly. Use strong verbs and concise bullets. Keep a number only if the resume already has it.
+- The goal is a one-page resume.
+- "coverLetterAngles" are 2 to 3 themes the cover letter should lead with, based on real overlap between the student and the listing.
+
+Return JSON only, with exactly this shape:
+{"fitSummary":"2 to 3 honest sentences on how well the resume fits","strengths":["up to 4 things already on the resume that match the listing"],"gaps":["up to 4 items"],"keywords":["up to 10 terms from the listing the resume should reflect where true"],"edits":[{"section":"which resume section","original":"exact text from the resume","suggested":"improved text","why":"one sentence"}],"summaryRewrite":"an optional 1 to 2 line professional summary, or an empty string","coverLetterAngles":["up to 3 items"]}
+Give 4 to 8 edits.
+
+${listingCtx(it)}
+
+${profileCtx()}
+
+${memoryCtx()}`;
+    const raw=await aiGenerate([prompt,...rp],{json:true});
+    const out=normResumeAI(parseJSON(raw));
+    it.ai=it.ai||{};it.ai.resume=Object.assign(out,{at:Date.now(),resumeName:resume.name});
+    save();announce('Resume suggestions are ready.');
+    aiBusy.resume=false;refreshTailor(id,'ai-res-h');
+  }catch(e){console.error(e);aiBusy.resume=false;refreshTailor(id);toast(aiErrMsg(e instanceof SyntaxError?new Error('EMPTY'):e),{error:true});}
+}
+/* cover letter */
+async function runLetterAI(id,adjust){
+  const it=state.internships.find(x=>x.id===id);
+  if(!it||aiBusy.letter)return;
+  if(!resume&&!storyCtx()&&!state.memory.text.trim()){toast('Add your resume or build your career memory first.',{error:true});return;}
+  const prev=(it.ai&&it.ai.letter&&it.ai.letter.text)||'';
+  aiBusy.letter=true;refreshTailor(id);announce('Writing your cover letter…');
+  try{
+    const rp=await resumeParts();
+    const angles=(it.ai&&it.ai.resume&&it.ai.resume.coverLetterAngles||[]);
+    const prompt=`Write a one-page cover letter (280 to 360 words) for this student applying to this internship.
+
+Rules:
+- Use only facts found in the resume, the career memory, the student's notes, or the listing. Do not invent any experience, numbers, names, projects or tools. If a detail would strengthen the letter but is missing, leave a short placeholder in square brackets, like [name a specific project].
+- Open with something specific to the company or the role. Do not open with "I am writing to apply" or similar.
+- Connect 2 or 3 of the listing's requirements to concrete evidence from the student's background: what they did, and what came of it if known.
+- Show real interest in the company's work using only what the listing says. Do not claim knowledge of the company that is not in the listing.
+- Plain, confident, human voice that matches the student's preferred voice if one is given. No cliches (passionate, team player, hard worker, fast learner), no flattery, and do not just repeat the resume.
+- Format: "Dear Hiring Team," then 3 or 4 short paragraphs, then "Sincerely," and the student's name. No headings, no markdown, no date or address block.
+- Return only the letter text.
+${angles.length?'\nThemes to lead with:\n'+angles.map(a=>'- '+a).join('\n'):''}
+${adjust&&prev?`\nThe student has a current draft and wants it revised. Their request: ${adjust}\nApply that request to the draft below, keep everything else that works, and keep it to one page.\nCurrent draft:\n${prev}`:''}
+
+${listingCtx(it)}
+
+${profileCtx()}
+
+${memoryCtx()}
+
+${storyCtx()&&!state.memory.text.trim()?'The student\u2019s own notes:\n'+storyCtx():''}`;
+    let text=(await aiGenerate([prompt,...rp])).trim().replace(/^```[a-z]*\s*/i,'').replace(/\s*```$/,'').trim();
+    it.ai=it.ai||{};it.ai.letter={text:text.slice(0,4000),at:Date.now()};
+    save();announce('Your cover letter is ready.');
+    aiBusy.letter=false;refreshTailor(id,'ai-let-h');
+  }catch(e){console.error(e);aiBusy.letter=false;refreshTailor(id);toast(aiErrMsg(e),{error:true});}
+}
+function aiResultHTML(r){
+  const list=a=>a.length?`<ul class="list">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted" style="margin:6px 0 14px">None.</p>';
+  return `<p class="hint" style="margin-top:14px">Made ${fmtTs(r.at)} from ${esc(r.resumeName||'your resume')}. Only use a suggestion if it is true for you.</p>
+    <p style="margin-top:10px">${esc(r.fitSummary)}</p>
+    ${r.strengths.length?`<h4 class="aihead">Already working for you</h4>${list(r.strengths)}`:''}
+    ${r.gaps.length?`<h4 class="aihead">Could you add any of these, if true?</h4>${list(r.gaps)}`:''}
+    ${r.keywords.length?`<h4 class="aihead">Words from the listing to reflect</h4><ul class="chips">${r.keywords.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`:''}
+    ${r.summaryRewrite?`<h4 class="aihead">Suggested summary line</h4><blockquote class="edit new" style="margin:6px 0;border-radius:6px">${esc(r.summaryRewrite)}</blockquote><button class="btn btn-sm" data-action="ai-copy" data-k="summary">${icon('copy',18)}Copy summary</button>`:''}
+    ${r.edits.length?`<h4 class="aihead">Suggested edits</h4>${r.edits.map((e,i)=>`<div class="edit"><strong>${esc(e.section||'Resume')}</strong>
+      ${e.original?`<p class="lab">Now</p><blockquote>${esc(e.original)}</blockquote>`:''}
+      <p class="lab">Try</p><blockquote class="new">${esc(e.suggested)}</blockquote>
+      ${e.why?`<p class="why">${esc(e.why)}</p>`:''}
+      <p style="margin-top:10px"><button class="btn btn-sm" data-action="ai-copy" data-k="edit" data-i="${i}">${icon('copy',18)}Copy this edit</button></p></div>`).join('')}`:''}
+    ${r.coverLetterAngles.length?`<h4 class="aihead">What your cover letter should lead with</h4>${list(r.coverLetterAngles)}`:''}`;
+}
+function secTailor(it){
+  if(!aiReady())return `<div class="card"><h2 id="h2" tabindex="-1">AI help</h2><div class="notice" role="note" style="margin-top:12px">${icon('info')}<span>AI help isn\u2019t switched on for this site yet. The README explains the setup.</span></div></div>`;
+  const r=it.ai&&it.ai.resume, l=it.ai&&it.ai.letter&&it.ai.letter.text;
+  const hasListing=!!(it.posting&&it.posting.trim())||splitLines(it.looking).length>0;
+  const memOk=!!state.memory.text.trim();
+  const ln=l?wc(l):0;
+  return `<h2 id="h2" tabindex="-1" style="margin-bottom:6px">AI help</h2>
+    <p class="muted">Get resume edits and a one-page cover letter aimed at ${esc(it.company)}.</p>
+    <p class="hint" style="margin:6px 0 16px">${AI_PRIVACY}</p>
+    ${hasListing?'':`<div class="notice" role="note">${icon('alert')}<span>The AI can\u2019t see what ${esc(it.company)} wants yet. Paste the posting into Edit details for much better results.</span><button class="btn btn-sm" data-action="edit" data-id="${it.id}">Edit details</button></div>`}
+    ${memOk?'':`<div class="notice info" role="note">${icon('info')}<span>Build your career memory for cover letters that sound like you.</span><button class="btn btn-sm" data-action="edit-profile">Go to profile</button></div>`}
+    <div class="card">
+      <h3 id="ai-res-h" tabindex="-1">Resume suggestions</h3>
+      <p class="muted" style="margin-bottom:12px">Honest edits that fit your resume to this role. Nothing is added that isn\u2019t already yours.</p>
+      ${resume?'':`<div class="notice" role="note">${icon('alert')}<span>Add your resume to get suggestions.</span><button class="btn btn-sm" data-action="section" data-v="resume">Add resume</button></div>`}
+      <button class="btn btn-primary" data-action="ai-resume" data-fk="ai-resume"${(!resume||aiBusy.resume)?' disabled':''}>${aiBusy.resume?'Reading your resume and the listing…':(r?'Analyze again':'Analyze my resume for this internship')}</button>
+      ${r?aiResultHTML(r):''}
+    </div>
+    <div class="card">
+      <h3 id="ai-let-h" tabindex="-1">Cover letter</h3>
+      <p class="muted" style="margin-bottom:12px">A one-page draft built from your resume, career memory and this listing. Edit it freely.</p>
+      <button class="btn btn-primary" data-action="ai-letter" data-fk="ai-letter"${aiBusy.letter?' disabled':''}>${aiBusy.letter?'Writing your cover letter…':(l?'Write a new draft':'Write my cover letter')}</button>
+      ${l?`<div class="field" style="margin-top:16px"><label for="letter-text">Your cover letter<span class="req">saved with this application</span></label>
+        <textarea id="letter-text" rows="18" aria-describedby="lc-letter">${esc(l)}</textarea>${counterHTML('lc-letter',ln,LETTER_LIMIT)}
+        ${/\[[^\]]+\]/.test(l)?`<span class="hint">Fill in the [bracketed] spots before you send it.</span>`:''}
+        <span class="hint">About 400 words or fewer fits on one page.</span></div>
+        <div class="revise"><div class="field"><label for="ai-adjust">Want a change?</label><input type="text" id="ai-adjust" placeholder="For example: shorter, or lead with my research" autocomplete="off"></div>
+        <button class="btn" data-action="ai-revise" data-fk="ai-revise"${aiBusy.letter?' disabled':''}>Revise</button>
+        <button class="btn" data-action="ai-copy" data-k="letter">${icon('copy',18)}Copy letter</button></div>`:''}
+    </div>`;
+}
+
 /* ---------- misc actions ---------- */
 function openApp(id,section){go('app',{openId:id,section:section||'overview'});}
 function copyText(t){
@@ -1322,6 +1713,14 @@ document.addEventListener('click',e=>{
     case 'add-q':{$('#qrows').insertAdjacentHTML('beforeend',qrowHTML({}));const rows=$$('.qp');rows[rows.length-1].focus();break;}
     case 'rm-q':{const row=b.closest('.qrow');const nxt=row.nextElementSibling||row.previousElementSibling;row.remove();const f=nxt?nxt.querySelector('.qp'):$('[data-action="add-q"]');if(f)f.focus();break;}
     case 'detect':runDetect();break;
+    case 'ai-memory':buildMemory();break;
+    case 'ai-resume':runResumeAI(ui.openId);break;
+    case 'ai-letter':runLetterAI(ui.openId,'');break;
+    case 'ai-revise':{const a=$('#ai-adjust');const v2=a?a.value.trim():'';if(!v2){toast('Say what you want changed first.',{error:true});if(a)a.focus();}else runLetterAI(ui.openId,v2);break;}
+    case 'ai-copy':{
+      const it=cur(),k=b.dataset.k;let t='';
+      if(it&&it.ai){if(k==='edit'){const e=it.ai.resume&&it.ai.resume.edits[+b.dataset.i];t=e?e.suggested:'';}else if(k==='summary')t=it.ai.resume?it.ai.resume.summaryRewrite:'';else if(k==='letter')t=it.ai.letter?it.ai.letter.text:'';}
+      if(t)copyText(t);break;}
     case 'open-pay':openPay();break;
     case 'close-dialog':$('#'+b.dataset.d).close();if(b.dataset.d==='dlg-pay')$('#pay-body').innerHTML='';break;
   }
@@ -1334,6 +1733,12 @@ document.addEventListener('input',e=>{
     q.answer=t.value;updateCounter(t,q.limit);refreshNav();save();
   }else if(t.dataset.profile){
     state.profile[t.dataset.profile]=t.value;updateHeader();updateProfileProgress();save();
+  }else if(t.dataset.story){
+    state.story[t.dataset.story]=t.value;save();
+  }else if(t.id==='memory-text'){
+    state.memory.text=t.value;save();
+  }else if(t.id==='letter-text'){
+    const it=cur();if(it&&it.ai&&it.ai.letter){it.ai.letter.text=t.value;updateCounter(t,LETTER_LIMIT);save();}
   }else if(t.id==='statement'){
     state.statement=t.value;updateCounter(t,STATEMENT_LIMIT);save();
   }else if(t.id==='search'){

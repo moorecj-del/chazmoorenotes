@@ -145,6 +145,10 @@ svg{flex:none;display:block}
 .due.soon{color:var(--warn)}
 .due.late{color:var(--danger)}
 .due.calm{color:var(--ink2)}
+.pay{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-weight:600;font-size:.95rem;color:var(--ink2)}
+.pay.paid{color:var(--ok)}
+.pay.unpaid{color:var(--warn)}
+.payrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
 .rowstatus{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .rowactions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
 .rowactions .spacer{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
@@ -374,6 +378,7 @@ const P={
   upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  dollar:'<path d="M12 3v18"/><path d="M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.7 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
 };
 const icon=(n,s=20)=>`<svg aria-hidden="true" focusable="false" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[n]||''}</svg>`;
@@ -405,7 +410,7 @@ const PROFILE_FIELDS=[
 const defaultState=()=>({profile:{first:'',last:'',email:'',phone:'',school:'',major:'',gradYear:'',gpa:'',location:'',website:'',auth:''},statement:'',internships:[],samplesSeeded:false,feesPaid:0});
 let state=defaultState();
 let resume=null;
-let ui={authMode:'signin',loading:false,loadError:false,view:'dashboard',filter:'all',sort:'deadline',query:'',openId:null,section:'overview',returnId:null};
+let ui={pay:'any',authMode:'signin',loading:false,loadError:false,view:'dashboard',filter:'all',sort:'deadline',query:'',openId:null,section:'overview',returnId:null};
 let editingId=null, payBusy=false;
 
 let currentUser=null, ready=false, saving=false, pendingSave=false, savedJson=new Map(), saveT=null;
@@ -474,16 +479,16 @@ function seedSamples(){
   const mk=(o)=>Object.assign({id:uid(),sample:true,location:'',link:'',deadline:'',rolling:false,looking:'',notes:'',questions:[],status:'inprocess',addedAt:Date.now(),submittedAt:null,confirmation:'',feePaid:0},o);
   const q=(prompt,limit,answer)=>({id:uid(),prompt,limit,answer:answer||''});
   state.internships.push(
-    mk({company:'Northwind Analytics',role:'Data Analyst Intern',location:'Chicago, IL (hybrid)',link:'https://example.com/northwind/data-analyst-intern',deadline:addDays(9),
+    mk({pay:{type:'paid',amount:24,unit:'hour'},company:'Northwind Analytics',role:'Data Analyst Intern',location:'Chicago, IL (hybrid)',link:'https://example.com/northwind/data-analyst-intern',deadline:addDays(9),
       looking:'Pursuing a degree in statistics, economics, computer science or a related field\nComfortable with SQL and spreadsheets; Python or R is a plus\nClear writing: you will summarize findings for non-technical readers',
       questions:[q('Why are you interested in working with Northwind\u2019s analytics team?',250),q('Describe a project where you used data to answer a question. What did you find?',400)]}),
-    mk({company:'Harbor & Pine Architects',role:'Design Intern',location:'Seattle, WA (on-site)',link:'https://example.com/harborpine/design-intern',deadline:addDays(21),
+    mk({pay:{type:'stipend',amount:600,unit:'week'},company:'Harbor & Pine Architects',role:'Design Intern',location:'Seattle, WA (on-site)',link:'https://example.com/harborpine/design-intern',deadline:addDays(21),
       looking:'Portfolio or class projects that show how you think about space\nFamiliarity with Rhino, Revit or similar tools\nCurious, collaborative, and comfortable giving and receiving critique',
       questions:[q('Tell us about a space you designed or reimagined.',300),q('What do you hope to learn in a summer in our studio?',150)]}),
-    mk({company:'Cedar Ridge Labs',role:'Research Assistant Intern',location:'Boston, MA',link:'https://example.com/cedarridge/research-intern',deadline:addDays(-6),status:'submitted',submittedAt:Date.now()-5*864e5,confirmation:'CHZ-SAMPLE',
+    mk({pay:{type:'paid',amount:22,unit:'hour'},company:'Cedar Ridge Labs',role:'Research Assistant Intern',location:'Boston, MA',link:'https://example.com/cedarridge/research-intern',deadline:addDays(-6),status:'submitted',submittedAt:Date.now()-5*864e5,confirmation:'CHZ-SAMPLE',
       looking:'Coursework in biology or chemistry\nCareful lab notebook habits',
       questions:[q('What research question excites you most, and why?',200,'I am most interested in how small changes in protein structure change how cells respond to stress. In my organic chemistry lab I kept a detailed notebook that helped our group find a contamination issue early, and I would like to bring that care to your lab.')]}),
-    mk({company:'Brightside Media',role:'Marketing Intern',location:'Remote',link:'https://example.com/brightside/marketing-intern',deadline:addDays(-20),status:'accepted',submittedAt:Date.now()-19*864e5,confirmation:'CHZ-SAMPLE',
+    mk({pay:{type:'unpaid',amount:null,unit:'hour'},company:'Brightside Media',role:'Marketing Intern',location:'Remote',link:'https://example.com/brightside/marketing-intern',deadline:addDays(-20),status:'accepted',submittedAt:Date.now()-19*864e5,confirmation:'CHZ-SAMPLE',
       looking:'Strong writing and an eye for audience\nExperience running a student or club social account',
       questions:[q('Share a campaign you admire and what you would change.',200,'I admire a local library\u2019s short video series that made reading events feel like invitations rather than announcements. I would add a clear sign-up link to every post.')]})
   );
@@ -530,6 +535,33 @@ function deadlineLong(it){
   return base+'. '+(d===1?'1 day left.':d+' days left.');
 }
 const splitLines=t=>String(t||'').split(/\r?\n/).map(s=>s.replace(/^\s*[-*•–]\s*/,'').trim()).filter(Boolean);
+const payOf=it=>it.pay||{type:'unknown',amount:null,unit:'hour'};
+function fmtPay(it){
+  const p=payOf(it);
+  if(p.type==='unpaid')return 'Unpaid';
+  if(p.type==='unknown')return 'Not listed';
+  if(p.amount==null)return (p.type==='stipend'?'Stipend':'Paid')+', amount not listed';
+  const a='$'+Number(p.amount).toLocaleString(undefined,{maximumFractionDigits:2});
+  return a+(p.unit==='total'?' total':'/'+p.unit)+(p.type==='stipend'?' stipend':'');
+}
+const payCls=it=>{const t=payOf(it).type;return t==='paid'||t==='stipend'?'paid':t==='unpaid'?'unpaid':'';};
+const payMatch=i=>{const t=payOf(i).type;return ui.pay==='any'||ui.pay===t||(ui.pay==='paid'&&t==='stipend');};
+const PAY_UNITS={hour:'hour',hr:'hour',week:'week',wk:'week',month:'month',mo:'month'};
+function findPay(text){
+  if(/\bunpaid\b/i.test(text)&&!/\b(?:not|isn'?t|never)\s+(?:an?\s+)?unpaid\b/i.test(text))return {type:'unpaid',amount:null,unit:'hour',range:false};
+  const kw=/(pay|paid|compensat|salary|stipend|wage|hourly|\/\s?hr|\/\s?hour|per\s+(?:hour|week|month)|a\s+(?:week|month))/i;
+  const amt=/\$\s?(\d[\d,]*(?:\.\d{1,2})?)(\s?[kK]\b)?(?:\s*(?:-|\u2013|\u2014|to)\s*\$?\s?(\d[\d,]*(?:\.\d{1,2})?))?\s*(?:\/|per\s+|an?\s+|each\s+)?\s*(hour|hr|week|wk|month|mo)?\b/i;
+  for(const l of text.split(/\r?\n/)){
+    if(!kw.test(l))continue;
+    const m=l.match(amt);if(!m)continue;
+    let n=parseFloat(m[1].replace(/,/g,''));if(m[2])n*=1000;
+    if(!(n>0))continue;
+    const unit=m[4]?PAY_UNITS[m[4].toLowerCase()]:(n<100?'hour':'total');
+    return {type:/stipend/i.test(l)?'stipend':'paid',amount:n,unit,range:!!m[3]};
+  }
+  if(/\bpaid\s+(?:summer\s+)?(?:internship|position|role|opportunity)\b/i.test(text))return {type:'paid',amount:null,unit:'hour',range:false};
+  return null;
+}
 const shortLink=u=>{try{const x=new URL(u);const s=x.hostname.replace(/^www\./,'')+(x.pathname==='/'?'':x.pathname);return s.length>60?s.slice(0,57)+'…':s;}catch(e){return u;}};
 
 /* ---------- toast + live ---------- */
@@ -675,6 +707,10 @@ function viewDashboard(){
             <select id="sort" data-fk="sort">
               ${[['deadline','Soonest deadline'],['added','Recently added'],['company','Company A to Z'],['status','Furthest along']].map(o=>`<option value="${o[0]}"${ui.sort===o[0]?' selected':''}>${o[1]}</option>`).join('')}
             </select></div>
+          <div class="field"><label class="sr" for="payfilter">Filter by pay</label>
+            <select id="payfilter" data-fk="payfilter">
+              ${[['any','Any pay'],['paid','Paid or stipend'],['unpaid','Unpaid'],['unknown','Pay not listed']].map(o=>`<option value="${o[0]}"${ui.pay===o[0]?' selected':''}>${o[1]}</option>`).join('')}
+            </select></div>
         </div>
         <p class="sr" id="listcount" role="status"></p>
         <ul id="list"></ul>
@@ -701,7 +737,7 @@ function viewDashboard(){
 }
 function sortedFiltered(){
   const q=ui.query.trim().toLowerCase();
-  let a=state.internships.filter(i=>(ui.filter==='all'||i.status===ui.filter)&&(!q||(i.company+' '+i.role+' '+i.location).toLowerCase().includes(q)));
+  let a=state.internships.filter(i=>(ui.filter==='all'||i.status===ui.filter)&&(!q||(i.company+' '+i.role+' '+i.location).toLowerCase().includes(q))&&payMatch(i));
   const dl=i=>(i.rolling||!i.deadline)?'9999-12-31':i.deadline;
   const act=i=>i.status==='inprocess'?0:1;
   const cmp={
@@ -720,6 +756,7 @@ function rowHTML(it){
       <h2>${esc(it.company)}${it.sample?'<span class="tag">Sample</span>':''}</h2>
       <p class="role">${esc(it.role)}${it.location?' \u00b7 '+esc(it.location):''}</p>
       <p class="due ${d.cls}">${icon(d.icon,18)}<span>${esc(d.text)}</span></p>
+      <p class="pay ${payCls(it)}">${icon('dollar',18)}<span>${it.pay&&it.pay.type!=='unknown'?esc(fmtPay(it)):'Pay not listed'}</span></p>
     </div>
     <div class="rowstatus">
       <span class="pill" data-s="${it.status}">${icon(it.status,18)}<span>${sLabel(it.status)}</span></span>
@@ -867,6 +904,7 @@ function secOverview(it){
     <dl class="facts">
       <div><dt>Deadline</dt><dd>${esc(deadlineLong(it))}</dd></div>
       <div><dt>Location</dt><dd>${esc(it.location)||'<span class="muted">Not added</span>'}</dd></div>
+      <div><dt>Compensation</dt><dd>${esc(fmtPay(it))}</dd></div>
       <div><dt>Original application</dt><dd><a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">${esc(shortLink(it.link))}<span class="sr"> (opens in a new tab)</span></a></dd></div>
       <div><dt>Application fee</dt><dd>${it.status!=='inprocess'?(it.feePaid?money(it.feePaid)+' paid':'Waived'):(isWaived()?'Waived':money(FEE))}</dd></div>
     </dl>
@@ -972,6 +1010,7 @@ function qrowHTML(q){
 function formHTML(it){
   const d=it||{company:'',role:'',location:'',link:'',deadline:'',rolling:false,looking:'',notes:'',questions:[],status:'inprocess'};
   const locked=d.status!=='inprocess';
+  const pay=payOf(d), showAmt=pay.type==='paid'||pay.type==='stipend';
   return `<div id="formsum" class="formsum" role="alert"></div>
   <div class="field"><label for="f-link">Link to the application<span class="req">required</span></label>
     <input type="url" id="f-link" value="${esc(d.link)}" placeholder="https://company.com/careers/intern" aria-describedby="h-link e-f-link" autocomplete="off">
@@ -991,6 +1030,14 @@ function formHTML(it){
     <div class="field"><label for="f-location">Location</label><input type="text" id="f-location" value="${esc(d.location)}" placeholder="City, state, or remote" autocomplete="off"></div>
     <div class="field"><label for="f-deadline">Deadline</label><input type="date" id="f-deadline" value="${esc(d.deadline)}"${d.rolling?' disabled':''}>
       <label class="check"><input type="checkbox" id="f-rolling"${d.rolling?' checked':''}> Rolling deadline (no fixed date)</label></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label for="f-paytype">Compensation</label>
+      <select id="f-paytype">${[['unknown','Not listed'],['paid','Paid'],['stipend','Stipend'],['unpaid','Unpaid']].map(o=>`<option value="${o[0]}"${pay.type===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>
+    <div class="field" id="pay-amt-wrap"${showAmt?'':' hidden'}><label for="f-payamt">Amount</label>
+      <div class="payrow"><input type="number" id="f-payamt" inputmode="decimal" min="0" step="0.01" value="${pay.amount==null?'':esc(pay.amount)}" placeholder="25" aria-describedby="h-pay e-f-payamt">
+        <select id="f-payunit" aria-label="Pay period">${[['hour','per hour'],['week','per week'],['month','per month'],['total','total for the internship']].map(o=>`<option value="${o[0]}"${pay.unit===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>
+      <span class="hint" id="h-pay">In US dollars. Leave blank if the posting doesn\u2019t say.</span><span class="err" id="e-f-payamt" data-for="f-payamt"></span></div>
   </div>
   <div class="field"><label for="f-looking">What they\u2019re looking for</label><textarea id="f-looking" rows="5" aria-describedby="h-look" placeholder="One requirement per line">${esc(d.looking)}</textarea><span class="hint" id="h-look">Requirements, skills and qualities from the posting. One per line.</span></div>
   <fieldset style="border:0;padding:0;margin:0 0 16px"><legend class="lbl" style="font-weight:700;margin-bottom:6px;padding:0">Written questions</legend>
@@ -1036,7 +1083,7 @@ function guessCompany(url){
   }catch(e){return '';}
 }
 function saveForm(){
-  ['f-link','f-company','f-role'].forEach(i=>setErr(i,''));
+  ['f-link','f-company','f-role','f-payamt'].forEach(i=>setErr(i,''));
   $$('.qrow').forEach(r=>{const id=r.dataset.qid;setErr('fqp-'+id,'');setErr('fql-'+id,'');});
   const errs=[];const first=[];
   const v=id=>$('#'+id).value.trim();
@@ -1048,6 +1095,16 @@ function saveForm(){
   }
   if(!v('f-company')){setErr('f-company','Enter the company name.');errs.push('company');first.push('f-company');}
   if(!v('f-role')){setErr('f-role','Enter the role title.');errs.push('role');first.push('f-role');}
+  const ptype=$('#f-paytype').value, praw=$('#f-payamt').value.trim();
+  let payData={type:ptype,amount:null,unit:'hour'};
+  if(ptype==='paid'||ptype==='stipend'){
+    payData.unit=$('#f-payunit').value;
+    if(praw){
+      const n=Number(praw);
+      if(!(n>0&&n<10000000)){setErr('f-payamt','Enter an amount above 0, or leave it blank.');errs.push('pay');first.push('f-payamt');}
+      else payData.amount=Math.round(n*100)/100;
+    }
+  }
   const old=editingId?state.internships.find(i=>i.id===editingId):null;
   const locked=old&&old.status!=='inprocess';
   let questions=old?old.questions:[];
@@ -1073,7 +1130,7 @@ function saveForm(){
   }
   sum.innerHTML='';
   const rolling=$('#f-rolling').checked;
-  const data={company:v('f-company'),role:v('f-role'),location:v('f-location'),link:ln.url,deadline:rolling?'':$('#f-deadline').value,rolling,looking:$('#f-looking').value.trim(),notes:$('#f-notes').value.trim(),questions};
+  const data={company:v('f-company'),role:v('f-role'),location:v('f-location'),link:ln.url,deadline:rolling?'':$('#f-deadline').value,rolling,pay:payData,looking:$('#f-looking').value.trim(),notes:$('#f-notes').value.trim(),questions};
   if(old){Object.assign(old,data);toast('Saved changes to '+old.company);}
   else{
     const it=Object.assign({id:uid(),sample:false,status:'inprocess',addedAt:Date.now(),submittedAt:null,confirmation:'',feePaid:0},data);
@@ -1105,7 +1162,7 @@ function cleanPrompt(line){
 }
 function detect(text){
   const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  const out={deadline:'',looking:[],questions:[]};
+  const out={deadline:'',looking:[],questions:[],pay:findPay(text)};
   const kw=/(deadline|apply by|applications? (?:close|due|accepted until)|due (?:by|on)|closes?|closing)/i;
   for(const l of lines){if(kw.test(l)){const d=findDate(l);if(d){out.deadline=d;break;}}}
   const used=new Set();
@@ -1130,6 +1187,13 @@ function runDetect(){
   if(!txt.trim()){msg.textContent='Paste the posting text first.';return;}
   const r=detect(txt), found=[];
   if(r.deadline){$('#f-rolling').checked=false;$('#f-deadline').disabled=false;$('#f-deadline').value=r.deadline;found.push('a deadline ('+fmtDate(r.deadline,{month:'short',day:'numeric',year:'numeric'})+')');}
+  if(r.pay){
+    $('#f-paytype').value=r.pay.type;
+    $('#pay-amt-wrap').hidden=!(r.pay.type==='paid'||r.pay.type==='stipend');
+    $('#f-payamt').value=r.pay.amount==null?'':r.pay.amount;
+    $('#f-payunit').value=r.pay.unit;
+    found.push('pay ('+fmtPay({pay:r.pay})+(r.pay.range?', listed as a range, so check the amount':'')+')');
+  }
   if(r.looking.length){
     const el=$('#f-looking');const add=r.looking.join('\n');
     el.value=el.value.trim()?el.value.trim()+'\n'+add:add;
@@ -1242,7 +1306,7 @@ document.addEventListener('click',e=>{
     case 'remove':removeInternship(id);break;
     case 'remove-samples':{const n=state.internships.filter(i=>i.sample).length;state.internships=state.internships.filter(i=>!i.sample);save();render();toast('Removed '+n+' sample '+(n===1?'internship':'internships'));break;}
     case 'filter':ui.filter=v;render();break;
-    case 'clear-filters':ui.filter='all';ui.query='';render();break;
+    case 'clear-filters':ui.filter='all';ui.query='';ui.pay='any';render();break;
     case 'section':if(v==='edit')openForm(id||ui.openId);else setSection(v);break;
     case 'edit-profile':go('profile',{returnId:ui.openId});break;
     case 'pick-resume':$('#resume-input').click();break;
@@ -1276,6 +1340,8 @@ document.addEventListener('input',e=>{
     ui.query=t.value;renderList();
   }else if(t.id==='sort'){
     ui.sort=t.value;renderList();
+  }else if(t.id==='payfilter'){
+    ui.pay=t.value;renderList();
   }else if(t.id==='p-num'){
     const d=t.value.replace(/\D/g,'').slice(0,19);t.value=d.replace(/(.{4})/g,'$1 ').trim();
   }else if(t.id==='p-exp'){
@@ -1294,6 +1360,8 @@ document.addEventListener('change',e=>{
     toast(it.company+': '+sLabel(it.status));
   }else if(t.id==='resume-input'){
     handleResume(t.files&&t.files[0]);t.value='';
+  }else if(t.id==='f-paytype'){
+    $('#pay-amt-wrap').hidden=!(t.value==='paid'||t.value==='stipend');
   }else if(t.id==='f-link'){
     const co=$('#f-company');
     if(co&&!co.value.trim()){const n=normLink(t.value);if(n.url){const g=guessCompany(n.url);if(g)co.value=g;}}

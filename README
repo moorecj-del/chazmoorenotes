@@ -1,0 +1,67 @@
+# ChazLaunch: setup
+
+Files: `index.html` (the whole site), `firestore.rules` (database security rules).
+
+## 1. Firebase (accounts and saved data)
+1. In the Firebase console, turn on **Authentication** with Google and Email/Password.
+2. Create a **Firestore Database** in production mode, open the **Rules** tab, paste `firestore.rules`, and publish.
+3. Paste your web app's `firebaseConfig` values into `index.html` (already done if you used the provided file).
+4. After you deploy, add `moorecj-del.github.io` under **Authentication > Settings > Authorized domains**. Enter only the host name: no `https://`, and no `/chazmoorenotes/` at the end.
+
+## 2. GitHub Pages (hosting)
+1. Upload `index.html` to the root of a GitHub repository.
+2. In **Settings > Pages**, choose **Deploy from a branch**, your main branch, and the `/ (root)` folder.
+3. Your site appears at `https://moorecj-del.github.io/chazmoorenotes/` after a minute or two.
+
+## 3. AI help (resume suggestions, cover letters, career memory)
+The Gemini key never goes in the page. The site calls Gemini through Firebase AI Logic, which keeps the key on Google's servers. Firebase requires App Check for this, and App Check needs a reCAPTCHA Enterprise key (also called Google Cloud Fraud Defense). Firebase no longer accepts new classic reCAPTCHA v3 registrations, so a v3 key and its secret key will not work. Enterprise needs only the public site key. There is no secret key to enter anywhere.
+
+1. **Turn on AI Logic.** In the Firebase console, open **AI Services > AI Logic** and click **Get started**. Choose the **Gemini Developer API** (it has a free tier) and let the guided setup finish.
+2. **Create the key in Google Cloud.**
+   - Open https://console.cloud.google.com while signed in to the **same Google account that owns your Firebase project**. Use the account picker at the top right to check. Using a different account is the most common reason the project doesn't show up.
+   - In the project picker at the top, choose your Firebase project (`internshiptracker-ab27d`).
+   - Search for **Fraud Defense** or **reCAPTCHA**. If asked, enable the **reCAPTCHA Enterprise API**.
+   - Create a key. Display name: anything. Type: **Web** (score-based). Domain: `moorecj-del.github.io` (host name only: no `https://`, no path). Leave **Use checkbox challenge** off.
+   - Copy the key's ID. That is your **site key**.
+   - It works on the free Spark plan. The first 10,000 checks a month are free, and the site makes about two per hour of use per person.
+3. **Register your site with App Check.** In the Firebase console, open **Security > App Check > Apps**, pick your web app, choose **reCAPTCHA Enterprise**, paste the site key, and save.
+4. **Paste the key into the page.** In `index.html`, find `APP_CHECK` and replace `YOUR_RECAPTCHA_SITE_KEY` with the site key. Leave `provider:'enterprise'`.
+5. **Check enforcement.** In **App Check > APIs**, the row for **Firebase AI Logic** should say **Enforced**.
+6. Upload the new `index.html`, wait a minute, then **hard refresh** the site (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).
+
+Until step 4 is done, the AI sections show a "not switched on" message and everything else works normally.
+
+### If AI says reCAPTCHA couldn't verify the site
+- The site key in `index.html` must be exactly the key you registered in Firebase App Check.
+- `provider` must be `'enterprise'`. Tokens from the old v3 provider are not accepted by an Enterprise registration.
+- The key must be a **Web**, score-based key (not a checkbox key), and its domain must be `moorecj-del.github.io`.
+- Reload the page after any fix. After a failed check, the browser waits up to 24 hours before trying again, but only until you reload.
+- Ad blockers and privacy extensions can block `google.com/recaptcha`. Try a private window with extensions off.
+- Open the browser console (F12) and look for lines that start with "AppCheck" or "App Check token failed", and send them to whoever is helping you.
+- Never add `localhost` to the reCAPTCHA key. To test on your own computer, use the App Check debug token instead: set `self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;` before the App Check lines, copy the token it prints in the console, and add it under App Check > Apps > Manage debug tokens. Remove that line before you publish.
+
+### Reading the error code
+When the AI says reCAPTCHA couldn't verify the site, it now shows an error code. What the common ones mean:
+- `appCheck/fetch-status-error` with 403: Firebase refused to check the token. Make sure the **Firebase App Check API** and **reCAPTCHA Enterprise API** are enabled (Google Cloud > APIs & Services > Library), and that your Firebase web API key (APIs & Services > Credentials) either has no API restriction or includes the Firebase App Check API.
+- `appCheck/fetch-status-error` with 400: the key in `index.html` doesn't match the key registered in Firebase App Check. Re-copy it with the copy icon.
+- `appCheck/recaptcha-error`: the page couldn't load or run reCAPTCHA. Check the key's domain, and try a private window with ad blockers off.
+- `appCheck/throttled`: an earlier failure is being waited out. Reload the page.
+
+### Other notes
+- **Model and free limits.** The model is the `AI_MODEL` line near the top of the script. It is set to `gemini-3.5-flash-lite`, which is fast and has the biggest free allowance. People who checked their own free projects in autumn 2026 reported about 15 requests a minute and 500 a day for Flash-Lite, but only about 5 a minute and 20 a day for `gemini-3.8-flash`. Google does not publish these numbers, so check yours at https://aistudio.google.com/rate-limit. The allowance belongs to your whole project, so every student on your site shares it. If the AI says the free allowance for today is used up, it resets at midnight Pacific time.
+- **Better writing, higher limits.** Linking a billing account to the project moves it to a paid tier with much higher limits. After that you can change `AI_MODEL` to `gemini-3.8-flash` for stronger writing (its price is scheduled to double on January 1, 2027). Gemini model names change often, so check https://firebase.google.com/docs/ai-logic/models if you ever see a "model isn't available" message.
+- Firebase limits each user to 100 AI requests per minute by default. In Google Cloud billing, add a budget alert so a surprise spike can't cost you money.
+- Privacy: when a student clicks an AI button, their resume, profile, notes and the internship listing are sent to Google's Gemini through Firebase. Nothing is sent before they click. On the free tier, Google says it may use what is sent to improve its products, and people may review it. Paid usage has stricter data terms, and in the EU, UK and Switzerland only paid usage is allowed for apps that other people use. Before real students use the AI features, link a billing account and say so in your privacy policy.
+
+## Cover letters
+The cover letter is built in standard business format. The top comes from your profile and the internship, so the AI never invents it:
+- Your name, street address (optional), city and state, phone, email, and the date.
+- The hiring manager's name and title (add these under **Edit details** if you know them), and the organization.
+- A greeting (Dear Hiring Team, or Dear followed by the manager's name), the letter, then "Sincerely," and your name.
+
+Fill in **Phone**, **City and state** and **Email** (and a street address if you want one) on the profile page so the top is complete. **Revise** changes only the paragraphs and keeps your edited header and closing, so keep the "Dear …" and "Sincerely," lines in place.
+
+## Limits to know about
+- Resumes are saved in Firestore, which caps a document at 1 MB, so uploads are limited to 700 KB. AI reads PDF and DOCX resumes (not older .doc files).
+- Checkout is a demo and does not charge cards. Real payments need Stripe plus a small server, such as Firebase Cloud Functions.
+- The fee waiver (Chaz, Gavin, Chazlance, Malik) is checked in the browser only. Before charging real money, enforce it on a server.
